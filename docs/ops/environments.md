@@ -18,14 +18,15 @@ pnpm services:up   # needs Docker
 pnpm dev:apps
 ```
 
-| Service     | Address                                                   |
-| ----------- | --------------------------------------------------------- |
-| Web app     | http://localhost:5173                                     |
-| API         | http://127.0.0.1:3000 (`/healthz`)                        |
-| Postgres    | localhost:5432 (user, password and database: `trackfill`) |
-| Redis       | localhost:6379                                            |
-| RustFS (S3) | http://localhost:9000, console http://localhost:9001      |
-| Mailpit     | SMTP localhost:1025, inbox http://localhost:8025          |
+| Service                    | Address                                                              |
+| -------------------------- | -------------------------------------------------------------------- |
+| Web app                    | http://localhost:5173                                                |
+| Extension dev server (WXT) | http://localhost:3100                                                |
+| API                        | http://127.0.0.1:3000 (`/healthz`)                                   |
+| Postgres                   | localhost:54320 (user, password and database: `trackfill`)           |
+| Redis                      | localhost:6379                                                       |
+| RustFS (S3)                | http://localhost:9000, console http://localhost:9001/rustfs/console/ |
+| Mailpit                    | SMTP localhost:1025, inbox http://localhost:8025                     |
 
 ## Variables
 

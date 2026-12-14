@@ -10,6 +10,8 @@ export default defineConfig({
     description: 'Save job postings to your tracker and fill application forms when you click.',
     permissions: [],
   },
+  // WXT's dev server would take the first free port from 3000, which is the API's port.
+  dev: { server: { port: 3100 } },
   vite: () => ({
     plugins: [tailwindcss()],
   }),
