@@ -92,7 +92,8 @@ export function createAuth(options: BetterAuthOptions): {
         httpOnly: cookie.httpOnly ?? true,
         sameSite: (cookie.sameSite ?? 'Lax').toLowerCase() as TestSignInCookie['sameSite'],
         secure: cookie.secure ?? false,
-        expires: cookie.expires === undefined ? undefined : new Date(cookie.expires),
+        // The test helper gives Unix seconds (Playwright's cookie format), not milliseconds.
+        expires: cookie.expires === undefined ? undefined : new Date(cookie.expires * 1000),
       }));
       return { userId: userIdSchema.parse(user.id), cookies };
     },
