@@ -1,5 +1,4 @@
-# Pull-request checks (PROMPT.md §7.6). Integration (Testcontainers) and E2E
-# (Playwright) jobs are added in M1, once there is a database and a UI flow to test.
+# Pull-request checks (PROMPT.md §7.6).
 name: CI
 
 on:
@@ -57,3 +56,19 @@ jobs:
         run: pnpm check:licenses
       - name: Dependency audit
         run: pnpm audit --audit-level high
+
+  e2e:
+    name: End-to-end (Playwright + axe)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        run: pnpm --filter @trackfill/e2e exec playwright install --with-deps chromium
+      - name: End-to-end tests (Testcontainers stack, real API and web app)
+        run: pnpm test:e2e
