@@ -1,4 +1,20 @@
 export { EnvValidationError, logLevelSchema, nodeEnvSchema, parseEnv } from './env.ts';
+export {
+  connectMessageSchema,
+  connectReplySchema,
+  EXTENSION_TOKEN_TTL,
+  extensionCodeSchema,
+  extensionRevokeRequestSchema,
+  extensionTokenRequestSchema,
+  extensionTokensSchema,
+} from './extension.ts';
+export type {
+  ConnectMessage,
+  ConnectReply,
+  ExtensionCode,
+  ExtensionTokenRequest,
+  ExtensionTokens,
+} from './extension.ts';
 export { jobEventIdSchema, jobIdSchema, userIdSchema } from './ids.ts';
 export type { JobEventId, JobId, UserId } from './ids.ts';
 export {
@@ -9,6 +25,8 @@ export {
   JOB_SOURCES,
   jobEventListSchema,
   jobEventSchema,
+  jobLookupQuerySchema,
+  jobLookupResultSchema,
   jobPageSchema,
   jobSchema,
   jobSortSchema,
@@ -24,6 +42,8 @@ export type {
   Job,
   JobEvent,
   JobEventType,
+  JobLookupQuery,
+  JobLookupResult,
   JobPage,
   JobSort,
   JobSource,

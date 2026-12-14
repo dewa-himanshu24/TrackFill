@@ -119,6 +119,30 @@ export type ListJobsQuery = z.infer<typeof listJobsQuerySchema>;
 export const createJobResultSchema = z.object({ job: jobSchema, duplicate: z.boolean() });
 export type CreateJobResult = z.infer<typeof createJobResultSchema>;
 
+/**
+ * Duplicate check before saving (PROMPT.md §3.3): an exact URL match, or a job at the same company
+ * with a very similar title. A similar match is a warning; the user may still save.
+ */
+export const jobLookupQuerySchema = z
+  .object({
+    url: httpUrl.optional(),
+    company: z.string().trim().min(1).max(JOB_LIMITS.company).optional(),
+    title: z.string().trim().min(1).max(JOB_LIMITS.title).optional(),
+  })
+  .refine(
+    (query) =>
+      query.url !== undefined || (query.company !== undefined && query.title !== undefined),
+    {
+      error: 'Give a url, or both company and title',
+    },
+  );
+export type JobLookupQuery = z.infer<typeof jobLookupQuerySchema>;
+
+export const jobLookupResultSchema = z.object({
+  match: z.object({ kind: z.enum(['url', 'similar']), job: jobSchema }).nullable(),
+});
+export type JobLookupResult = z.infer<typeof jobLookupResultSchema>;
+
 export const jobPageSchema = pageSchema(jobSchema);
 export type JobPage = z.infer<typeof jobPageSchema>;
 
