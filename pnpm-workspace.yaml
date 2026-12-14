@@ -5,6 +5,13 @@ packages:
 # Only these dependencies may run install scripts (pnpm blocks the rest).
 allowBuilds:
   lefthook: true
+  # esbuild (via drizzle-kit) works without its install script, which only checks the platform binary.
+  esbuild: false
+  # Testcontainers: ssh2 and cpu-features only compile optional native speed-ups (ssh2 falls back
+  # to pure JS), and protobufjs's script only checks its CLI version. None is needed.
+  cpu-features: false
+  ssh2: false
+  protobufjs: false
 
 permissions:
   '@tanstack/react-router':
