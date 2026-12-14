@@ -49,6 +49,8 @@ jobs:
         run: pnpm check:unused
       - name: Unit tests with coverage thresholds
         run: pnpm test:coverage
+      - name: Integration tests (Testcontainers; Docker is preinstalled on the runner)
+        run: pnpm test:integration
       - name: Build all apps
         run: pnpm build
       - name: License policy
