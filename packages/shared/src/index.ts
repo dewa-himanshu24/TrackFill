@@ -53,6 +53,27 @@ export type {
   UpdateJobInput,
 } from './jobs.ts';
 export { REDACTED_LOG_PATHS } from './logging.ts';
+export {
+  CURRENCIES,
+  DECLINED_SELF_ID,
+  emptyProfile,
+  indiaProfileSchema,
+  lakhsToMoney,
+  moneySchema,
+  moneyToLakhs,
+  moneyToUnits,
+  PROFILE_LIMITS,
+  profileInputSchema,
+  profileSchema,
+  resumeInfoSchema,
+  resumeLinkSchema,
+  SELF_ID_OPTIONS,
+  selfIdSchema,
+  unitsToMoney,
+  usProfileSchema,
+  WORK_AUTHORIZATIONS,
+} from './profile.ts';
+export type { Money, Profile, ProfileInput, ResumeInfo, ResumeLink, SelfId } from './profile.ts';
 export { isValidOrderKey, OrderKeyError, orderKeyBetween } from './order-key.ts';
 export { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, pageQuerySchema, pageSchema } from './pagination.ts';
 export { normalizeJobUrl } from './url.ts';
