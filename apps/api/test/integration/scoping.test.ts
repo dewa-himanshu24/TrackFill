@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { type Api, signIn, type SignedInUser, startApi } from './harness.ts';
+import { type Api, connectExtension, signIn, type SignedInUser, startApi } from './harness.ts';
 
 let api: Api;
 let alice: SignedInUser;
@@ -116,5 +116,32 @@ describe("another user's job", () => {
     expect(replay.json<{ job: { id: string } }>().job.id).not.toBe(
       first.json<{ job: { id: string } }>().job.id,
     );
+  });
+});
+
+describe("another user's job, from the extension", () => {
+  it('is not found with their extension token either', async () => {
+    const bobsExtension = await connectExtension(api, bob);
+    for (const url of [`/api/v1/jobs/${alicesJobId}`, `/api/v1/jobs/${alicesJobId}/events`]) {
+      const response = await api.app.inject({ method: 'GET', url, headers: bobsExtension.headers });
+      expect(response.statusCode, url).toBe(404);
+    }
+    const list = await api.app.inject({
+      method: 'GET',
+      url: '/api/v1/jobs?q=Secret',
+      headers: bobsExtension.headers,
+    });
+    expect(list.json<{ items: unknown[] }>().items).toEqual([]);
+  });
+
+  it('never shows up in duplicate lookups', async () => {
+    for (const query of [`url=${encodeURIComponent(url)}`, 'company=Acme&title=Secret%20role']) {
+      const response = await api.app.inject({
+        method: 'GET',
+        url: `/api/v1/jobs/lookup?${query}`,
+        headers: bob.headers,
+      });
+      expect(response.body, query).not.toContain('Secret role');
+    }
   });
 });

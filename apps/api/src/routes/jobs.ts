@@ -3,6 +3,8 @@ import {
   createJobResultSchema,
   jobEventListSchema,
   jobIdSchema,
+  jobLookupQuerySchema,
+  jobLookupResultSchema,
   jobPageSchema,
   jobSchema,
   listJobsQuerySchema,
@@ -26,7 +28,7 @@ import { currentUserId } from './authenticate.ts';
 const params = z.object({ id: jobIdSchema });
 const errors = { 400: problemSchema, 401: problemSchema, 404: problemSchema, 409: problemSchema };
 const tags = ['jobs'];
-const security = [{ session: [] }];
+const security = [{ session: [] }, { bearer: [] }];
 
 type Routes = FastifyInstance<
   RawServerDefault,
@@ -73,6 +75,22 @@ function createRoute(routes: Routes, jobs: JobsService): void {
       );
       return reply.status(outcome.duplicate ? 200 : 201).send(outcome);
     },
+  );
+}
+
+function lookupRoute(routes: Routes, jobs: JobsService): void {
+  routes.get(
+    '/api/v1/jobs/lookup',
+    {
+      schema: {
+        tags,
+        security,
+        summary: 'Find a saved job with this URL, or at this company with a very similar title',
+        querystring: jobLookupQuerySchema,
+        response: { 200: jobLookupResultSchema, ...errors },
+      },
+    },
+    (request) => jobs.lookup(currentUserId(request), request.query),
   );
 }
 
@@ -144,6 +162,7 @@ export function registerJobRoutes(app: FastifyInstance, jobs: JobsService): void
   const routes = app.withTypeProvider<ZodTypeProvider>();
   listRoute(routes, jobs);
   createRoute(routes, jobs);
+  lookupRoute(routes, jobs);
   itemRoutes(routes, jobs);
   boardRoutes(routes, jobs);
 }

@@ -5,7 +5,12 @@ import type { AppDependencies } from '../app.ts';
 import type { AuthPort } from '../auth/auth.ts';
 import type { Clock } from '../clock.ts';
 import { createEventBus, type EventBus } from '../events.ts';
+import type { ExtensionCodeStore } from '../extension-codes.ts';
 import type { IdempotencyStore } from '../idempotency.ts';
+import type {
+  ExtensionTokenRow,
+  ExtensionTokensRepository,
+} from '../repositories/extension-tokens-repository.ts';
 import type {
   JobEventRow,
   JobRow,
@@ -16,11 +21,15 @@ import type {
 } from '../repositories/jobs-repository.ts';
 import type { UserRow, UsersRepository } from '../repositories/users-repository.ts';
 import { createLogger } from '../logger.ts';
+import {
+  createExtensionAuthService,
+  type ExtensionAuthService,
+} from '../services/extension-auth-service.ts';
 import { createJobsService, type JobsService } from '../services/jobs-service.ts';
 
 export const silentLogger = createLogger({ level: 'silent', service: 'api-test' });
 
-function fakeClock(start = new Date('2026-12-14T10:00:00.000Z')): Clock & {
+export function fakeClock(start = new Date('2026-12-14T10:00:00.000Z')): Clock & {
   advance(ms: number): void;
 } {
   let current = start.getTime();
@@ -130,6 +139,15 @@ function definedEntries<T extends object>(value: T): Partial<T> {
   ) as Partial<T>;
 }
 
+function byCompanyWord(rows: Iterable<JobRow>, userId: UserId, word: string, limit: number) {
+  return [...rows]
+    .filter(
+      (row) => row.userId === userId && row.company.toLowerCase().includes(word.toLowerCase()),
+    )
+    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || b.id.localeCompare(a.id))
+    .slice(0, limit);
+}
+
 function fakeJobsStore(): FakeJobsStore {
   const jobs = new Map<string, JobRow>();
   const events: JobEventRow[] = [];
@@ -151,6 +169,8 @@ function fakeJobsStore(): FakeJobsStore {
     findById: (userId, id) => done(owned(userId, id)),
     findByUrlHash: (userId, urlHash) =>
       done([...jobs.values()].find((row) => row.userId === userId && row.urlHash === urlHash)),
+    findByCompanyWord: (userId, word, limit) =>
+      done(byCompanyWord(jobs.values(), userId, word, limit)),
     insertUnlessDuplicate(input) {
       if (hasUrl(input.userId, input.urlHash)) return done(undefined);
       const row = newJobRow(input);
@@ -224,12 +244,75 @@ export function fakeUsers(rows: UserRow[] = []): UsersRepository {
   return { findById: (id) => done(rows.find((row) => row.id === id)) };
 }
 
+export interface FakeExtensionTokens {
+  readonly rows: Map<string, ExtensionTokenRow>;
+  readonly repository: ExtensionTokensRepository;
+  readonly codes: ExtensionCodeStore & { readonly entries: Map<string, UserId> };
+}
+
+function fakeExtensionTokenRepository(
+  rows: Map<string, ExtensionTokenRow>,
+): ExtensionTokensRepository {
+  const update = (match: (row: ExtensionTokenRow) => boolean, at: Date) => {
+    for (const row of rows.values()) {
+      if (match(row) && row.revokedAt === null) rows.set(row.id, { ...row, revokedAt: at });
+    }
+  };
+  return {
+    insert(input) {
+      for (const row of input) {
+        const stored = { usedAt: null, revokedAt: null, createdAt: new Date(), ...row };
+        rows.set(row.id, stored as ExtensionTokenRow);
+      }
+      return done(undefined);
+    },
+    findByHash: (tokenHash) => done([...rows.values()].find((row) => row.tokenHash === tokenHash)),
+    markUsed(userId, id, at) {
+      const row = rows.get(id);
+      if (row?.userId !== userId || row.usedAt !== null) return done(false);
+      rows.set(id, { ...row, usedAt: at });
+      return done(true);
+    },
+    revokeFamily(userId, familyId, at) {
+      update((row) => row.userId === userId && row.familyId === familyId, at);
+      return done(undefined);
+    },
+    revokeAll(userId, at) {
+      update((row) => row.userId === userId, at);
+      return done(undefined);
+    },
+  };
+}
+
+function fakeExtensionCodeStore(): FakeExtensionTokens['codes'] {
+  const entries = new Map<string, UserId>();
+  return {
+    entries,
+    save(codeHash, owner) {
+      entries.set(codeHash, owner);
+      return done(undefined);
+    },
+    take(codeHash) {
+      const owner = entries.get(codeHash) ?? null;
+      entries.delete(codeHash);
+      return done(owner);
+    },
+  };
+}
+
+export function fakeExtensionTokens(): FakeExtensionTokens {
+  const rows = new Map<string, ExtensionTokenRow>();
+  return { rows, repository: fakeExtensionTokenRepository(rows), codes: fakeExtensionCodeStore() };
+}
+
 export interface TestHarness {
   readonly store: FakeJobsStore;
   readonly idempotency: ReturnType<typeof fakeIdempotencyStore>;
   readonly clock: ReturnType<typeof fakeClock>;
   readonly events: EventBus;
   readonly jobs: JobsService;
+  readonly extensionTokens: FakeExtensionTokens;
+  readonly extensionAuth: ExtensionAuthService;
 }
 
 export function createHarness(): TestHarness {
@@ -244,16 +327,25 @@ export function createHarness(): TestHarness {
     clock,
     generateId: sequentialIds(),
   });
-  return { store, idempotency, clock, events, jobs };
+  const extensionTokens = fakeExtensionTokens();
+  const extensionAuth = createExtensionAuthService({
+    repository: extensionTokens.repository,
+    codes: extensionTokens.codes,
+    clock,
+    generateId: sequentialIds(),
+  });
+  return { store, idempotency, clock, events, jobs, extensionTokens, extensionAuth };
 }
 
 export function fakeAppDependencies(overrides: Partial<AppDependencies> = {}): AppDependencies {
+  const harness = createHarness();
   return {
     logger: silentLogger,
     config: { webOrigin: 'http://localhost:5173', serveDocs: true, googleSignIn: false },
     readiness: { database: () => done(undefined), redis: () => done(undefined) },
     auth: fakeAuth,
-    jobs: createHarness().jobs,
+    jobs: harness.jobs,
+    extensionAuth: harness.extensionAuth,
     users: fakeUsers(),
     ...overrides,
   };

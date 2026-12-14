@@ -59,6 +59,8 @@ export interface JobsRepository {
   lockBoard(userId: UserId): Promise<void>;
   findById(userId: UserId, id: string): Promise<JobRow | undefined>;
   findByUrlHash(userId: UserId, urlHash: string): Promise<JobRow | undefined>;
+  /** Up to `limit` of the user's jobs whose company contains `word`, newest first. */
+  findByCompanyWord(userId: UserId, word: string, limit: number): Promise<JobRow[]>;
   /** Inserts unless the user already saved this URL; returns undefined on that conflict. */
   insertUnlessDuplicate(row: NewJobRow): Promise<JobRow | undefined>;
   update(userId: UserId, id: string, patch: JobPatch): Promise<JobRow | undefined>;
@@ -164,6 +166,15 @@ function listJobs(db: Executor, userId: UserId, filter: ListJobsFilter): Promise
     .limit(filter.limit);
 }
 
+function findByCompanyWord(db: Executor, userId: UserId, word: string, limit: number) {
+  return db
+    .select()
+    .from(jobs)
+    .where(and(eq(jobs.userId, userId), ilike(jobs.company, likePattern(word))))
+    .orderBy(desc(jobs.updatedAt), desc(jobs.id))
+    .limit(limit);
+}
+
 function createJobsRepository(db: Executor): JobsRepository {
   return {
     async lockBoard(userId) {
@@ -174,6 +185,8 @@ function createJobsRepository(db: Executor): JobsRepository {
 
     findByUrlHash: (userId, urlHash) =>
       findOne(db, eq(jobs.userId, userId), eq(jobs.urlHash, urlHash)),
+
+    findByCompanyWord: (userId, word, limit) => findByCompanyWord(db, userId, word, limit),
 
     async insertUnlessDuplicate(row) {
       const [inserted] = await db

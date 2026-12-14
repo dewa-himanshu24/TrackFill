@@ -264,3 +264,121 @@ describe('routes', () => {
     expect(Object.keys(document.paths)).not.toContain('/healthz');
   });
 });
+
+describe('extension', () => {
+  async function connectExtension(server: FastifyInstance) {
+    const code = await server.inject({
+      method: 'POST',
+      url: '/api/v1/extension/codes',
+      headers: signedIn,
+    });
+    expect(code.statusCode).toBe(201);
+    const token = await server.inject({
+      method: 'POST',
+      url: '/api/v1/extension/token',
+      headers: { origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' },
+      payload: { grantType: 'code', code: code.json<{ code: string }>().code },
+    });
+    expect(token.statusCode).toBe(200);
+    return token.json<{ accessToken: string; refreshToken: string }>();
+  }
+
+  it('lets the extension use the API with its bearer token, from its own origin', async () => {
+    const server = await start({ users: fakeUsers() });
+    const { accessToken } = await connectExtension(server);
+    const headers = {
+      authorization: `Bearer ${accessToken}`,
+      origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop',
+    };
+    const created = await server.inject({
+      method: 'POST',
+      url: '/api/v1/jobs',
+      headers,
+      payload: {
+        title: 'SRE',
+        company: 'Acme',
+        url: 'https://acme.example/jobs/1',
+        source: 'career-page',
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const lookup = await server.inject({
+      method: 'GET',
+      url: '/api/v1/jobs/lookup?url=https%3A%2F%2Facme.example%2Fjobs%2F1',
+      headers,
+    });
+    expect(lookup.json<{ match: { kind: string } }>().match.kind).toBe('url');
+  });
+
+  it('never falls back to cookies when a bearer token is sent', async () => {
+    const server = await start();
+    for (const authorization of ['Bearer wrong', 'Bearer ', `Bearer ${'a'.repeat(43)}`]) {
+      const response = await server.inject({
+        method: 'GET',
+        url: '/api/v1/jobs',
+        headers: { ...signedIn, authorization },
+      });
+      expect(response.statusCode).toBe(401);
+    }
+  });
+
+  it('mints connect codes only for cookie sessions from the web app', async () => {
+    const server = await start();
+    const { accessToken } = await connectExtension(server);
+    const withBearer = await server.inject({
+      method: 'POST',
+      url: '/api/v1/extension/codes',
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    expect(withBearer.statusCode).toBe(401);
+    const crossSite = await server.inject({
+      method: 'POST',
+      url: '/api/v1/extension/codes',
+      headers: { ...signedIn, origin: 'https://evil.example' },
+    });
+    expect(crossSite.statusCode).toBe(403);
+  });
+
+  it('rejects a bad code and revokes on extension sign-out', async () => {
+    const server = await start();
+    const bad = await server.inject({
+      method: 'POST',
+      url: '/api/v1/extension/token',
+      payload: { grantType: 'code', code: 'b'.repeat(43) },
+    });
+    expect(bad.statusCode).toBe(401);
+
+    const { accessToken, refreshToken } = await connectExtension(server);
+    const revoked = await server.inject({
+      method: 'POST',
+      url: '/api/v1/extension/revoke',
+      headers: { origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' },
+      payload: { refreshToken },
+    });
+    expect(revoked.statusCode).toBe(204);
+    const after = await server.inject({
+      method: 'GET',
+      url: '/api/v1/jobs',
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    expect(after.statusCode).toBe(401);
+  });
+
+  it('signs every extension out when the user signs out of the web app', async () => {
+    const server = await start();
+    const { accessToken } = await connectExtension(server);
+    const signOut = await server.inject({
+      method: 'POST',
+      url: '/api/auth/sign-out',
+      headers: signedIn,
+      payload: {},
+    });
+    expect(signOut.statusCode).toBe(200);
+    const after = await server.inject({
+      method: 'GET',
+      url: '/api/v1/jobs',
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    expect(after.statusCode).toBe(401);
+  });
+});

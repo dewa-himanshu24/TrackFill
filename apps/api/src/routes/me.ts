@@ -12,7 +12,7 @@ export function registerMeRoutes(app: FastifyInstance, users: UsersRepository): 
     {
       schema: {
         tags: ['account'],
-        security: [{ session: [] }],
+        security: [{ session: [] }, { bearer: [] }],
         summary: 'The signed-in user',
         response: { 200: currentUserSchema, 401: problemSchema },
       },
