@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+coverage/
+dist/
+.output/
+.wxt/
+.turbo/
+fixtures/
+apps/web/src/routeTree.gen.ts
+PROMPT.md
