@@ -1,0 +1,40 @@
+{
+  "name": "trackfill",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "docker compose up -d --wait && turbo run dev",
+    "dev:apps": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "tsc --noEmit && turbo run typecheck",
+    "lint": "eslint . && turbo run lint",
+    "test": "turbo run test",
+    "test:coverage": "turbo run test:coverage",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
+    "check:unused": "knip",
+    "check:licenses": "node scripts/check-licenses.ts",
+    "check:secrets": "gitleaks git --redact --no-banner",
+    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm check:boundaries && pnpm check:unused && pnpm test:coverage && pnpm check:licenses",
+    "services:up": "docker compose up -d --wait",
+    "services:down": "docker compose down",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@types/node": "^26.6.12",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^10.17.0",
+    "knip": "^6.55.0",
+    "lefthook": "^2.3.2",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.14",
+    "typescript": "~6.0.3"
+  }
+}

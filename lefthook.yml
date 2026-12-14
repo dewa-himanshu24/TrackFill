@@ -1,0 +1,15 @@
+# Git hooks (installed by `pnpm install` via the `prepare` script).
+pre-commit:
+  parallel: true
+  commands:
+    secrets:
+      # Blocks any commit that adds a secret. Install the CLI with `brew install gitleaks`.
+      run: gitleaks git --pre-commit --staged --redact --no-banner
+    format:
+      glob: '*.{ts,tsx,js,cjs,mjs,json,md,yaml,yml,css,html}'
+      run: pnpm exec prettier --check {staged_files}
+
+commit-msg:
+  commands:
+    conventional-commit:
+      run: pnpm exec commitlint --edit {1}

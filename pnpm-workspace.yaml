@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Only these dependencies may run install scripts (pnpm blocks the rest).
+allowBuilds:
+  lefthook: true
+
+permissions:
+  '@tanstack/react-router':
+    skills: false
+  '@tanstack/router-plugin':
+    skills: false
