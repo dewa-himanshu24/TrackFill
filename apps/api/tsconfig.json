@@ -1,4 +1,4 @@
 {
   "extends": "@trackfill/config/tsconfig/node.json",
-  "include": ["src", "*.ts"]
+  "include": ["src", "test", "*.ts"]
 }
