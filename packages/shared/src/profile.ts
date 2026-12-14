@@ -81,7 +81,7 @@ const names = (count: number, max: number) =>
     .refine(
       (values) => new Set(values.map((value) => value.toLowerCase())).size === values.length,
       {
-        message: 'Each entry may appear only once',
+        error: 'Each entry may appear only once',
       },
     );
 
