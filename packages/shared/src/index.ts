@@ -2,6 +2,7 @@ export { EnvValidationError, logLevelSchema, nodeEnvSchema, parseEnv } from './e
 export {
   connectMessageSchema,
   connectReplySchema,
+  DEV_EXTENSION_ID,
   EXTENSION_TOKEN_TTL,
   extensionCodeSchema,
   extensionRevokeRequestSchema,

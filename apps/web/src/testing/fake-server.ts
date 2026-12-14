@@ -187,7 +187,17 @@ const routes: [string, RegExp, Handler][] = [
   ],
 ];
 
+routes.push([
+  'POST',
+  /^\/api\/v1\/extension\/codes$/u,
+  () =>
+    json(201, { code: FAKE_CONNECT_CODE, expiresAt: new Date(Date.now() + 60_000).toISOString() }),
+]);
+
 const PUBLIC = new Set(['/api/v1/auth/providers', '/api/v1/test/sign-in']);
+
+/** The one-time code the fake server hands out for connecting the extension. */
+export const FAKE_CONNECT_CODE = 'c'.repeat(43);
 
 function handle(server: FakeServer, method: string, path: string, body: unknown): Response {
   for (const [prefix, status] of server.failures) {

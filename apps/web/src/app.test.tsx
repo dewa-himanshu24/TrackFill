@@ -1,8 +1,8 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createFakeServer, fakeJob } from './testing/fake-server.ts';
+import { createFakeServer, FAKE_CONNECT_CODE, fakeJob } from './testing/fake-server.ts';
 import { renderApp } from './testing/render-app.tsx';
 
 afterEach(cleanup);
@@ -192,5 +192,49 @@ describe('list view', () => {
     const { router } = renderApp(createFakeServer(), '/jobs?stage=bogus&sort=company-asc');
     await screen.findByRole('heading', { name: 'All jobs' });
     expect(router.state.location.search).toEqual({ sort: 'company-asc' });
+  });
+});
+
+describe('connecting the extension', () => {
+  afterEach(() => {
+    delete (globalThis as { chrome?: unknown }).chrome;
+  });
+
+  it('says so when the extension is not installed', async () => {
+    const server = createFakeServer();
+    renderApp(server, '/connect-extension');
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect extension' }));
+    expect((await screen.findByRole('alert')).textContent).toContain("isn't installed");
+  });
+
+  it('hands a one-time code to the extension and confirms', async () => {
+    const sendMessage = vi.fn().mockResolvedValue({ ok: true });
+    (globalThis as { chrome?: unknown }).chrome = { runtime: { sendMessage } };
+    const server = createFakeServer();
+    renderApp(server, '/connect-extension');
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect extension' }));
+    expect((await screen.findByRole('status')).textContent).toContain('Connected');
+    expect(sendMessage).toHaveBeenCalledWith('cbcbhidkkgngehlbjinaicfpimefjjnj', {
+      type: 'trackfill/connect',
+      code: FAKE_CONNECT_CODE,
+    });
+    expect(screen.queryByRole('button', { name: 'Connect extension' })).toBeNull();
+  });
+
+  it('asks for consent in the extension first when it has none', async () => {
+    (globalThis as { chrome?: unknown }).chrome = {
+      runtime: { sendMessage: vi.fn().mockResolvedValue({ ok: false, reason: 'no-consent' }) },
+    };
+    renderApp(createFakeServer(), '/connect-extension');
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect extension' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('accept the data notice');
+  });
+
+  it('reports a failure to get a code', async () => {
+    const server = createFakeServer();
+    server.failures.set('POST /api/v1/extension/codes', 500);
+    renderApp(server, '/connect-extension');
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect extension' }));
+    expect((await screen.findByRole('alert')).textContent).toContain("Couldn't connect");
   });
 });

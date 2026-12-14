@@ -6,7 +6,13 @@ import type { JobSource, JobStage } from '@trackfill/shared';
 
 export const messages = {
   appName: 'TrackFill',
-  nav: { board: 'Board', list: 'List', signOut: 'Sign out', main: 'Main' },
+  nav: {
+    board: 'Board',
+    list: 'List',
+    extension: 'Extension',
+    signOut: 'Sign out',
+    main: 'Main',
+  },
   stages: {
     saved: 'Saved',
     applied: 'Applied',
@@ -115,6 +121,19 @@ export const messages = {
     submitting: 'Adding…',
     duplicate: 'You already saved this posting. Showing the saved job.',
     failed: "Couldn't add the job.",
+  },
+  connectExtension: {
+    title: 'Connect the TrackFill extension',
+    lead: 'Connect the extension to your account so jobs you save in Chrome appear on your board.',
+    connect: 'Connect extension',
+    connecting: 'Connecting…',
+    connected: 'Connected. You can close this tab and save jobs from the extension.',
+    notInstalled:
+      "The TrackFill extension isn't installed in this browser, or it can't reach this page. Install it, then reload this page.",
+    noConsent:
+      'Open the TrackFill extension and accept the data notice first, then click Connect again.',
+    failed: "Couldn't connect the extension. Try again.",
+    note: 'This gives the extension access to your jobs only. Signing out here disconnects it.',
   },
   common: {
     loading: 'Loading…',

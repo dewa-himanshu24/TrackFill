@@ -3,6 +3,7 @@ import {
   type CreateJobInput,
   createJobResultSchema,
   currentUserSchema,
+  extensionCodeSchema,
   type Job,
   jobEventListSchema,
   jobPageSchema,
@@ -48,6 +49,13 @@ export function createApi(client: ApiClient) {
     testSignIn: (email: string, name: string) =>
       client.request('/api/v1/test/sign-in', { method: 'POST', body: { email, name } }),
     signOut: () => client.request('/api/auth/sign-out', { method: 'POST', body: {} }),
+    /** A one-time code to hand to the extension (ADR 0011). */
+    createExtensionCode: () =>
+      client.request('/api/v1/extension/codes', {
+        method: 'POST',
+        body: {},
+        schema: extensionCodeSchema,
+      }),
 
     listJobs: (filters: JobListFilters, cursor?: string, limit = 50, signal?: AbortSignal) =>
       client.request(`/api/v1/jobs?${toQueryString({ ...filters, cursor, limit })}`, {

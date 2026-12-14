@@ -10,6 +10,12 @@ export const EXTENSION_TOKEN_TTL = {
   refreshSeconds: 30 * 24 * 60 * 60,
 } as const;
 
+/**
+ * The extension's id in development and tests, fixed by the public key in
+ * `apps/extension/wxt.config.ts`. The Chrome Web Store assigns the production id (M8).
+ */
+export const DEV_EXTENSION_ID = 'cbcbhidkkgngehlbjinaicfpimefjjnj';
+
 /** Codes and tokens are 32 random bytes, base64url-encoded (43 characters). */
 const secret = z
   .string()
