@@ -119,7 +119,7 @@ Risks:
 - 500-card board responsiveness: needs memoized columns and, if measured slow, virtualization.
 - Cookie auth across web (5173) and API (3000): solved in development by a Vite proxy so the API is same-origin; production needs both on one site (ADR in this milestone).
 
-## M2 – Extension: save jobs 🔄 (review)
+## M2 – Extension: save jobs ✅
 
 Scope notes, settled from PROMPT.md on 2026-12-14:
 
@@ -143,7 +143,7 @@ Tasks:
 
 - [x] Shared contracts: extension code/token schemas, connect message, job lookup query and result
 - [x] Parsers: types, HTML-to-text, JSON-LD parser, generic fallback, site registry, pipeline, fixture snapshot harness
-- [ ] Site parsers for Naukri, Instahyre, Wellfound, Cutshort, LinkedIn: **waiting on fixtures** (stubs today)
+- [x] Site parsers for Naukri, Instahyre, Wellfound, Cutshort, LinkedIn, written against scrubbed fixtures (`m2-parsers`)
 - [x] API: `extension_tokens` table and migration, token service (issue, exchange, refresh with rotation, reuse detection, revoke), bearer auth beside cookies, revocation on sign-out, `GET /api/v1/jobs/lookup` (URL + fuzzy match)
 - [x] Web: `/connect-extension` page that hands a code to the extension
 - [x] Extension: permissions, background (token store and refresh, connect handler, offline queue with alarms), consent screen, popup and side panel (read page on open, editable form, duplicate notice, save, mark as applied, queued count, disconnect), in-page Save button in Shadow DOM for boards that allow it with SPA navigation handling, LinkedIn popup-only
@@ -193,9 +193,12 @@ Review checklist ([review-checklist.md](review-checklist.md)): every item holds,
 - API changes are additive: new endpoints, and bearer auth on existing ones.
 - Paid API calls: none in M2.
 
+After review (`m2-parsers`, commands as above: 56 parser tests, all unit tests, typecheck, lint, boundaries, unused, licenses, extension build with the content script at 37 KB gzipped):
+
+- **Site parsers** were added after review on `m2-parsers`: five fixtures saved by you and scrubbed with the new `fixtures:scrub` script (your name, email, profile and member ids, and three recruiters' names replaced). Naukri's JSON-LD `"-"` placeholders and array addresses are now handled. Still wanted: a Naukri page with a salary, an open Instahyre job (apply button), a Cutshort `/job/…` page.
+
 Not done in M2:
 
-- **Site parsers and their fixtures.** Waiting on you: `fixtures/naukri/job-basic.html` (and `job-no-salary.html`), `fixtures/instahyre/job-basic.html`, `fixtures/wellfound/job-basic.html`, `fixtures/cutshort/job-basic.html`, `fixtures/linkedin/job-basic.html`, saved and scrubbed as in [fixtures.md](../testing/fixtures.md). Until then those sites use JSON-LD and the fallback, and the in-page button has no apply-button selector.
 - "Real pages" from the Done-when line: not checked. That needs you to load the extension and save a few postings by hand (I don't visit job sites).
 - Parser failure telemetry (M7, with Sentry) and cleanup of expired `extension_tokens` rows (worker, M4).
 
