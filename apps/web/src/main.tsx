@@ -1,11 +1,14 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import './styles.css';
+
+import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createAppRouter } from './router.ts';
-import './styles.css';
 
-const queryClient = new QueryClient();
+import { createQueryClient } from './lib/query-client.ts';
+import { createAppRouter } from './router.ts';
+
+const queryClient = createQueryClient();
 const router = createAppRouter(queryClient);
 
 const rootElement = document.getElementById('root');

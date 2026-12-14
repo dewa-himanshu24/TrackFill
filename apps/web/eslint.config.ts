@@ -15,5 +15,16 @@ export default createConfig({
       files: ['src/routes/**/*.tsx'],
       rules: { 'react-refresh/only-export-components': 'off' },
     },
+    {
+      // TanStack Router redirects by throwing `redirect(...)`, a Response rather than an Error.
+      // Allow that one type and keep the rule for everything else.
+      files: ['src/routes/**/*.tsx'],
+      rules: {
+        '@typescript-eslint/only-throw-error': [
+          'error',
+          { allow: [{ from: 'package', package: '@tanstack/router-core', name: 'Redirect' }] },
+        ],
+      },
+    },
   ],
 });

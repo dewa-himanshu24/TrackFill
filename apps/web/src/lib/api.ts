@@ -1,0 +1,91 @@
+/** Typed API endpoints. Components never call `fetch` or build URLs themselves. */
+import {
+  type CreateJobInput,
+  createJobResultSchema,
+  currentUserSchema,
+  type Job,
+  jobEventListSchema,
+  jobPageSchema,
+  jobSchema,
+  type ListJobsQuery,
+  type MoveJobInput,
+  type UpdateJobInput,
+} from '@trackfill/shared';
+import { z } from 'zod';
+
+import { type ApiClient, apiClient } from './api-client.ts';
+
+const providersSchema = z.object({ google: z.boolean(), testSignIn: z.boolean() });
+const socialRedirectSchema = z.object({ url: z.url() });
+
+type FilterFields = Omit<ListJobsQuery, 'limit' | 'cursor'>;
+/** List filters; any of them may be absent or explicitly undefined (cleared). */
+export type JobListFilters = { [K in keyof FilterFields]?: FilterFields[K] | undefined };
+
+function toQueryString(params: Record<string, string | number | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') search.set(key, String(value));
+  }
+  return search.toString();
+}
+
+export function createApi(client: ApiClient) {
+  return {
+    me: (signal?: AbortSignal) =>
+      client.request('/api/v1/me', { schema: currentUserSchema, signal }),
+    providers: () => client.request('/api/v1/auth/providers', { schema: providersSchema }),
+
+    /** Starts Google sign-in; the browser leaves the app for Google and comes back to `next`. */
+    async startGoogleSignIn(next: string): Promise<string> {
+      const result = await client.request('/api/auth/sign-in/social', {
+        method: 'POST',
+        body: { provider: 'google', callbackURL: next, errorCallbackURL: '/sign-in?error=google' },
+        schema: socialRedirectSchema,
+      });
+      return result.url;
+    },
+    testSignIn: (email: string, name: string) =>
+      client.request('/api/v1/test/sign-in', { method: 'POST', body: { email, name } }),
+    signOut: () => client.request('/api/auth/sign-out', { method: 'POST', body: {} }),
+
+    listJobs: (filters: JobListFilters, cursor?: string, limit = 50, signal?: AbortSignal) =>
+      client.request(`/api/v1/jobs?${toQueryString({ ...filters, cursor, limit })}`, {
+        schema: jobPageSchema,
+        signal,
+      }),
+
+    /** Every job, in board order, following cursors until the last page. */
+    async allJobs(signal?: AbortSignal): Promise<Job[]> {
+      const jobs: Job[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await this.listJobs({ sort: 'board' }, cursor, 500, signal);
+        jobs.push(...page.items);
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor !== undefined);
+      return jobs;
+    },
+
+    job: (id: string, signal?: AbortSignal) =>
+      client.request(`/api/v1/jobs/${id}`, { schema: jobSchema, signal }),
+    jobEvents: (id: string, signal?: AbortSignal) =>
+      client.request(`/api/v1/jobs/${id}/events`, { schema: jobEventListSchema, signal }),
+    createJob: (input: Partial<CreateJobInput>, idempotencyKey: string) =>
+      client.request('/api/v1/jobs', {
+        method: 'POST',
+        body: input,
+        headers: { 'idempotency-key': idempotencyKey },
+        schema: createJobResultSchema,
+      }),
+    updateJob: (id: string, input: UpdateJobInput) =>
+      client.request(`/api/v1/jobs/${id}`, { method: 'PATCH', body: input, schema: jobSchema }),
+    moveJob: (id: string, input: { stage: MoveJobInput['stage']; afterId: string | null }) =>
+      client.request(`/api/v1/jobs/${id}/move`, { method: 'POST', body: input, schema: jobSchema }),
+    deleteJob: (id: string) => client.request(`/api/v1/jobs/${id}`, { method: 'DELETE' }),
+  };
+}
+
+export type Api = ReturnType<typeof createApi>;
+
+export const api = createApi(apiClient);

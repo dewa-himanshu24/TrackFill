@@ -1,0 +1,221 @@
+/**
+ * An in-memory stand-in for the API, served through a fake `fetch`, so component tests run the
+ * real api client, query hooks and router without a network. It follows the API's contracts
+ * (shared zod schemas) but none of its storage rules beyond what the UI needs.
+ */
+import {
+  type Job,
+  type JobEvent,
+  type JobStage,
+  orderKeyBetween,
+  PROBLEM_TYPES,
+} from '@trackfill/shared';
+
+export interface FakeServer {
+  readonly fetch: typeof fetch;
+  readonly jobs: Job[];
+  readonly requests: string[];
+  signedIn: boolean;
+  /** Paths (method + path prefix, e.g. "POST /api/v1/jobs/") that answer with this status. */
+  readonly failures: Map<string, number>;
+}
+
+const NOW = '2026-12-01T10:00:00.000Z';
+let counter = 0;
+
+/** A job that passes `jobSchema`; ids are valid UUIDs. */
+export function fakeJob(overrides: Partial<Job> = {}): Job {
+  counter += 1;
+  const suffix = counter.toString(16).padStart(12, '0');
+  return {
+    id: `0190a000-0000-7000-8000-${suffix}`,
+    source: 'manual',
+    url: null,
+    title: `Engineer ${String(counter)}`,
+    company: `Company ${String(counter)}`,
+    location: null,
+    salaryText: null,
+    expText: null,
+    description: null,
+    notes: null,
+    stage: 'saved',
+    position: `a${String(counter)}`,
+    appliedAt: null,
+    archivedAt: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  } as Job;
+}
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': status >= 400 ? 'application/problem+json' : 'application/json' },
+  });
+
+const problem = (status: number, title: string) =>
+  json(status, {
+    type: status === 401 ? PROBLEM_TYPES.unauthenticated : PROBLEM_TYPES.notFound,
+    title,
+    status,
+  });
+
+const ME = {
+  id: '0190a000-0000-7000-8000-ffffffffffff',
+  email: 'demo@example.com',
+  name: 'Demo User',
+  image: null,
+  country: 'IN',
+  timezone: 'Asia/Kolkata',
+  plan: 'free',
+};
+
+type Handler = (server: FakeServer, match: RegExpMatchArray, body: unknown) => Response;
+
+function findJob(server: FakeServer, id: string | undefined): Job | undefined {
+  return server.jobs.find((job) => job.id === id);
+}
+
+function moveJob(server: FakeServer, job: Job, body: { stage: JobStage; afterId: string | null }) {
+  const column = server.jobs
+    .filter((item) => item.stage === body.stage && item.id !== job.id)
+    .sort((a, b) => (a.position < b.position ? -1 : 1));
+  const index = body.afterId === null ? -1 : column.findIndex((item) => item.id === body.afterId);
+  const before = column[index]?.position ?? null;
+  const after = column[index + 1]?.position ?? null;
+  Object.assign(job, {
+    stage: body.stage,
+    position: orderKeyBetween(index === -1 ? null : before, after),
+    updatedAt: new Date().toISOString(),
+  });
+  return json(200, job);
+}
+
+const routes: [string, RegExp, Handler][] = [
+  ['GET', /^\/api\/v1\/auth\/providers$/u, () => json(200, { google: false, testSignIn: true })],
+  [
+    'POST',
+    /^\/api\/v1\/test\/sign-in$/u,
+    (server) => {
+      server.signedIn = true;
+      return json(200, ME);
+    },
+  ],
+  [
+    'POST',
+    /^\/api\/auth\/sign-out$/u,
+    (server) => {
+      server.signedIn = false;
+      return json(200, { success: true });
+    },
+  ],
+  ['GET', /^\/api\/v1\/me$/u, () => json(200, ME)],
+  [
+    'GET',
+    /^\/api\/v1\/jobs$/u,
+    (server) =>
+      json(200, {
+        items: [...server.jobs].sort((a, b) => (a.position < b.position ? -1 : 1)),
+        nextCursor: null,
+      }),
+  ],
+  [
+    'GET',
+    /^\/api\/v1\/jobs\/([^/]+)\/events$/u,
+    (server, match) => {
+      const job = findJob(server, match[1]);
+      if (job === undefined) return problem(404, 'Not found');
+      const created: JobEvent = {
+        id: '0190a000-0000-7000-9000-000000000001',
+        type: 'created',
+        payload: { stage: 'saved', source: job.source },
+        createdAt: job.createdAt,
+      } as JobEvent;
+      return json(200, { items: [created] });
+    },
+  ],
+  [
+    'GET',
+    /^\/api\/v1\/jobs\/([^/]+)$/u,
+    (server, match) => {
+      const job = findJob(server, match[1]);
+      return job === undefined ? problem(404, 'Not found') : json(200, job);
+    },
+  ],
+  [
+    'POST',
+    /^\/api\/v1\/jobs\/([^/]+)\/move$/u,
+    (server, match, body) => {
+      const job = findJob(server, match[1]);
+      if (job === undefined) return problem(404, 'Not found');
+      return moveJob(server, job, body as { stage: JobStage; afterId: string | null });
+    },
+  ],
+  [
+    'PATCH',
+    /^\/api\/v1\/jobs\/([^/]+)$/u,
+    (server, match, body) => {
+      const job = findJob(server, match[1]);
+      if (job === undefined) return problem(404, 'Not found');
+      Object.assign(job, body, { updatedAt: new Date().toISOString() });
+      return json(200, job);
+    },
+  ],
+  [
+    'DELETE',
+    /^\/api\/v1\/jobs\/([^/]+)$/u,
+    (server, match) => {
+      const index = server.jobs.findIndex((job) => job.id === match[1]);
+      if (index === -1) return problem(404, 'Not found');
+      server.jobs.splice(index, 1);
+      return new Response(null, { status: 204 });
+    },
+  ],
+  [
+    'POST',
+    /^\/api\/v1\/jobs$/u,
+    (server, _match, body) => {
+      const last = server.jobs.filter((job) => job.stage === 'saved').at(-1);
+      const job = fakeJob({
+        ...(body as Partial<Job>),
+        position: orderKeyBetween(last?.position ?? null, null),
+      });
+      server.jobs.push(job);
+      return json(201, { job, duplicate: false });
+    },
+  ],
+];
+
+const PUBLIC = new Set(['/api/v1/auth/providers', '/api/v1/test/sign-in']);
+
+function handle(server: FakeServer, method: string, path: string, body: unknown): Response {
+  for (const [prefix, status] of server.failures) {
+    if (`${method} ${path}`.startsWith(prefix)) return problem(status, 'Failed on purpose');
+  }
+  if (!server.signedIn && !PUBLIC.has(path)) return problem(401, 'Sign in required');
+  for (const [routeMethod, pattern, handler] of routes) {
+    const match = routeMethod === method ? path.match(pattern) : null;
+    if (match !== null) return handler(server, match, body);
+  }
+  return problem(404, `No fake route for ${method} ${path}`);
+}
+
+export function createFakeServer(options: { jobs?: Job[]; signedIn?: boolean } = {}): FakeServer {
+  const server: FakeServer = {
+    jobs: options.jobs ?? [],
+    requests: [],
+    signedIn: options.signedIn ?? true,
+    failures: new Map(),
+    fetch: (input, init) => {
+      const href =
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const url = new URL(href, 'http://localhost');
+      const method = init?.method ?? 'GET';
+      server.requests.push(`${method} ${url.pathname}`);
+      const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+      return Promise.resolve(handle(server, method, url.pathname, body));
+    },
+  };
+  return server;
+}
