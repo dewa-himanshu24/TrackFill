@@ -9,7 +9,7 @@ import type { Database } from '../db/client.ts';
 import { extensionTokens, users } from '../db/schema.ts';
 
 export type ExtensionTokenRow = typeof extensionTokens.$inferSelect;
-export type NewExtensionTokenRow = typeof extensionTokens.$inferInsert;
+type NewExtensionTokenRow = typeof extensionTokens.$inferInsert;
 
 export interface ExtensionTokensRepository {
   insert(rows: readonly NewExtensionTokenRow[]): Promise<void>;

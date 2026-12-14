@@ -65,7 +65,7 @@ export function titleSimilarity(a: string, b: string): number {
 }
 
 /** Similar enough to warn: "Sr. Backend Engineer" vs "Senior Backend Engineer", not vs "Backend Engineer". */
-export const SIMILAR_TITLE_THRESHOLD = 0.8;
+const SIMILAR_TITLE_THRESHOLD = 0.8;
 
 export function isSimilarJob(
   candidate: { readonly company: string; readonly title: string },

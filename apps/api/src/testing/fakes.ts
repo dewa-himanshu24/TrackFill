@@ -29,7 +29,7 @@ import { createJobsService, type JobsService } from '../services/jobs-service.ts
 
 export const silentLogger = createLogger({ level: 'silent', service: 'api-test' });
 
-export function fakeClock(start = new Date('2026-12-14T10:00:00.000Z')): Clock & {
+function fakeClock(start = new Date('2026-12-14T10:00:00.000Z')): Clock & {
   advance(ms: number): void;
 } {
   let current = start.getTime();
@@ -244,7 +244,7 @@ export function fakeUsers(rows: UserRow[] = []): UsersRepository {
   return { findById: (id) => done(rows.find((row) => row.id === id)) };
 }
 
-export interface FakeExtensionTokens {
+interface FakeExtensionTokens {
   readonly rows: Map<string, ExtensionTokenRow>;
   readonly repository: ExtensionTokensRepository;
   readonly codes: ExtensionCodeStore & { readonly entries: Map<string, UserId> };
@@ -300,7 +300,7 @@ function fakeExtensionCodeStore(): FakeExtensionTokens['codes'] {
   };
 }
 
-export function fakeExtensionTokens(): FakeExtensionTokens {
+function fakeExtensionTokens(): FakeExtensionTokens {
   const rows = new Map<string, ExtensionTokenRow>();
   return { rows, repository: fakeExtensionTokenRepository(rows), codes: fakeExtensionCodeStore() };
 }
