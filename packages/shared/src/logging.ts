@@ -16,4 +16,7 @@ export const REDACTED_LOG_PATHS: readonly string[] = [
   '*.currentCtc',
   '*.expectedCtc',
   '*.desiredSalary',
+  '*.selfId',
+  '*.fullName',
+  '*.fileName',
 ];

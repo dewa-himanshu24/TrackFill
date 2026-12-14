@@ -23,12 +23,12 @@ describe('profile contract', () => {
     });
   });
 
-  it('trims, de-duplicates lists and checks formats', () => {
+  it('trims values and checks formats', () => {
     const parsed = profileInputSchema.parse({
       ...valid(),
       fullName: '  Test User ',
       phone: '+91 98765-43210',
-      skills: ['React', 'React', 'Go'],
+      skills: ['React', 'Go'],
       yearsOfExperience: 4.5,
     });
     expect(parsed.fullName).toBe('Test User');
@@ -38,6 +38,7 @@ describe('profile contract', () => {
       { linkedinUrl: 'javascript:alert(1)' },
       { yearsOfExperience: 4.3 },
       { email: 'not-an-email' },
+      { skills: ['React', 'react'] },
       { india: { ...valid().india, noticePeriodDays: 400 } },
       { india: { ...valid().india, currentCtc: { amountMinor: '-1', currency: 'INR' } } },
     ]) {

@@ -145,3 +145,60 @@ describe("another user's job, from the extension", () => {
     }
   });
 });
+
+describe("another user's profile and résumé", () => {
+  it('is never returned to them, and their saves touch only their own', async () => {
+    const pdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.from('alice-resume')]);
+    await api.app.inject({
+      method: 'PUT',
+      url: '/api/v1/profile/resume',
+      headers: { ...alice.headers, 'content-type': 'application/pdf' },
+      payload: pdf,
+    });
+    await api.app.inject({
+      method: 'PUT',
+      url: '/api/v1/profile',
+      headers: alice.headers,
+      payload: {
+        country: 'IN',
+        fullName: 'Alice Private',
+        email: null,
+        phone: null,
+        city: null,
+        linkedinUrl: null,
+        githubUrl: null,
+        portfolioUrl: null,
+        yearsOfExperience: null,
+        skills: [],
+        india: { currentCtc: null, expectedCtc: null, noticePeriodDays: null, preferredCities: [] },
+        us: {
+          desiredSalary: null,
+          workAuthorization: null,
+          needsSponsorship: null,
+          willingToRelocate: null,
+          selfId: {},
+        },
+      },
+    });
+
+    const profile = await api.app.inject({
+      method: 'GET',
+      url: '/api/v1/profile',
+      headers: bob.headers,
+    });
+    expect(profile.body).not.toContain('Alice Private');
+    expect(profile.json()).toMatchObject({ fullName: null, resume: null });
+    for (const url of ['/api/v1/profile/resume', '/api/v1/profile/resume/file']) {
+      const response = await api.app.inject({ method: 'GET', url, headers: bob.headers });
+      expect(response.statusCode, url).toBe(404);
+      expect(response.body).not.toContain('alice-resume');
+    }
+    await api.app.inject({ method: 'DELETE', url: '/api/v1/profile/resume', headers: bob.headers });
+    const own = await api.app.inject({
+      method: 'GET',
+      url: '/api/v1/profile/resume/file',
+      headers: alice.headers,
+    });
+    expect(own.rawPayload.equals(pdf)).toBe(true);
+  });
+});

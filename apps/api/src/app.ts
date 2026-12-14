@@ -23,8 +23,10 @@ import { registerExtensionCodeRoute, registerExtensionTokenRoutes } from './rout
 import { type ReadinessChecks, registerHealthRoutes } from './routes/health.ts';
 import { registerJobRoutes } from './routes/jobs.ts';
 import { registerMeRoutes } from './routes/me.ts';
+import { registerProfileRoutes } from './routes/profile.ts';
 import type { ExtensionAuthService } from './services/extension-auth-service.ts';
 import type { JobsService } from './services/jobs-service.ts';
+import type { ProfileService } from './services/profile-service.ts';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 
@@ -44,6 +46,7 @@ export interface AppDependencies {
   /** Present only with TEST_AUTH in NODE_ENV=test (ADR 0010). */
   readonly testAuth?: TestAuthPort | undefined;
   readonly jobs: JobsService;
+  readonly profile: ProfileService;
   readonly users: UsersRepository;
   readonly extensionAuth: ExtensionAuthService;
 }
@@ -93,6 +96,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     requireAuthentication(scope, sessionOrBearerAuthenticator(deps.auth, deps.extensionAuth));
     registerMeRoutes(scope, deps.users);
     registerJobRoutes(scope, deps.jobs);
+    registerProfileRoutes(scope, deps.profile);
     done();
   });
 

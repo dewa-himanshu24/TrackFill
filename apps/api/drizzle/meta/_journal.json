@@ -15,6 +15,13 @@
       "when": 1797263127380,
       "tag": "0001_extension_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797269010567,
+      "tag": "0002_profiles",
+      "breakpoints": true
     }
   ]
 }

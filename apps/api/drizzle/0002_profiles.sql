@@ -1,0 +1,32 @@
+CREATE TABLE "profiles" (
+	"user_id" uuid PRIMARY KEY NOT NULL,
+	"full_name" text,
+	"email" text,
+	"phone" text,
+	"city" text,
+	"linkedin_url" text,
+	"github_url" text,
+	"portfolio_url" text,
+	"years_of_experience" double precision,
+	"skills" text[] DEFAULT '{}'::text[] NOT NULL,
+	"notice_period_days" integer,
+	"preferred_cities" text[] DEFAULT '{}'::text[] NOT NULL,
+	"work_authorization" text,
+	"needs_sponsorship" boolean,
+	"willing_to_relocate" boolean,
+	"current_ctc_encrypted" text,
+	"expected_ctc_encrypted" text,
+	"desired_salary_encrypted" text,
+	"self_id_encrypted" text,
+	"key_version" integer NOT NULL,
+	"resume_key" text,
+	"resume_file_name" text,
+	"resume_size_bytes" integer,
+	"resume_uploaded_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "profiles_work_authorization_check" CHECK ("profiles"."work_authorization" in ('citizen', 'permanent-resident', 'visa', 'none')),
+	CONSTRAINT "profiles_resume_complete_check" CHECK (("profiles"."resume_key" is null) = ("profiles"."resume_file_name" is null))
+);
+--> statement-breakpoint
+ALTER TABLE "profiles" ADD CONSTRAINT "profiles_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;

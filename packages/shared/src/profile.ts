@@ -78,7 +78,12 @@ const names = (count: number, max: number) =>
   z
     .array(z.string().trim().min(1).max(max))
     .max(count)
-    .transform((values) => [...new Set(values)]);
+    .refine(
+      (values) => new Set(values.map((value) => value.toLowerCase())).size === values.length,
+      {
+        message: 'Each entry may appear only once',
+      },
+    );
 
 export const indiaProfileSchema = z.object({
   currentCtc: moneySchema.nullable(),
