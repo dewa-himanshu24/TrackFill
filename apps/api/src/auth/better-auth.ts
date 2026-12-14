@@ -19,6 +19,9 @@ export interface BetterAuthOptions {
 }
 
 export const AUTH_BASE_PATH = '/api/auth';
+const DAY_SECONDS = 24 * 60 * 60;
+const SESSION_LIFETIME_SECONDS = 7 * DAY_SECONDS;
+const SESSION_REFRESH_SECONDS = DAY_SECONDS;
 
 function createBetterAuth(options: BetterAuthOptions) {
   return betterAuth({
@@ -33,6 +36,8 @@ function createBetterAuth(options: BetterAuthOptions) {
       usePlural: true,
     }),
     advanced: { database: { generateId: () => options.generateId() } },
+    // Sessions last a week and slide forward at most once a day of use (docs/auth.md).
+    session: { expiresIn: SESSION_LIFETIME_SECONDS, updateAge: SESSION_REFRESH_SECONDS },
     user: {
       additionalFields: {
         country: { type: 'string', input: false, required: false, defaultValue: 'IN' },

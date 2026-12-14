@@ -23,9 +23,11 @@ describe('sessions', () => {
     expect(response.statusCode).toBe(201);
     const sessionCookie = response.cookies.find((cookie) => cookie.name.includes('session_token'));
     expect(sessionCookie).toMatchObject({ httpOnly: true, sameSite: 'Lax' });
-    // A browser drops a cookie whose expiry has passed; the session must last for days.
+    // Sessions last 7 days; a past expiry would make browsers drop the cookie at once.
     const expires = (sessionCookie as { expires?: Date } | undefined)?.expires;
-    expect(expires?.getTime()).toBeGreaterThan(Date.now() + 24 * 60 * 60 * 1000);
+    const days = ((expires?.getTime() ?? 0) - Date.now()) / (24 * 60 * 60 * 1000);
+    expect(days).toBeGreaterThan(6.9);
+    expect(days).toBeLessThanOrEqual(7);
 
     const cookie = response.cookies.map((c) => `${c.name}=${c.value}`).join('; ');
     const me = await api.app.inject({ method: 'GET', url: '/api/v1/me', headers: { cookie } });
