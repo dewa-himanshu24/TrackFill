@@ -36,11 +36,16 @@ test('creates a job, moves it with the keyboard, and the move survives a reload'
   const applied = page.getByRole('region', { name: /^Applied/u });
   await expect(saved.getByRole('link', { name: 'Platform Engineer' })).toBeVisible();
 
-  // Keyboard drag: pick up with Space, move one column right, drop with Space.
+  // Keyboard drag: pick up with Space, move one column right, drop with Space. Each step waits
+  // for the screen-reader announcement, as a keyboard user would, before pressing the next key.
+  const announcement = page.getByRole('status').filter({ hasText: 'Platform Engineer' });
   await saved.getByRole('button', { name: 'Move Platform Engineer' }).focus();
   await page.keyboard.press('Space');
+  await expect(announcement).toHaveText('Picked up Platform Engineer from Saved.');
   await page.keyboard.press('ArrowRight');
+  await expect(announcement).toHaveText('Platform Engineer is over Applied.');
   await page.keyboard.press('Space');
+  await expect(announcement).toHaveText('Dropped Platform Engineer on Applied.');
 
   await expect(applied.getByRole('link', { name: 'Platform Engineer' })).toBeVisible();
   await page.reload();

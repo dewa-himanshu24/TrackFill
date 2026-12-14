@@ -51,6 +51,7 @@ export const messages = {
     announceOver: (title: string, target: string) => `${title} is over ${target}.`,
     announceDropped: (title: string, target: string) => `Dropped ${title} on ${target}.`,
     announceCancelled: (title: string) => `Moving ${title} was cancelled.`,
+    announceNotMoved: (title: string) => `${title} was not moved.`,
     appliedOn: (date: string) => `Applied ${date}`,
     savedOn: (date: string) => `Saved ${date}`,
   },

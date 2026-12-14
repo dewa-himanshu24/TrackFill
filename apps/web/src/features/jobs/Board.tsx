@@ -88,10 +88,16 @@ function useAnnouncements(columns: Columns): Announcements {
         stage === undefined ? '' : messages.stages[stage],
       );
     },
+    // Over its own slot (right after pickup, or moved back): say nothing new rather than
+    // "X is over X", so the last useful announcement stays.
     onDragOver: ({ active, over }) =>
-      messages.board.announceOver(title(active.id), targetName(columns, over?.id)),
+      over === null || over.id === active.id
+        ? undefined
+        : messages.board.announceOver(title(active.id), targetName(columns, over.id)),
     onDragEnd: ({ active, over }) =>
-      messages.board.announceDropped(title(active.id), targetName(columns, over?.id)),
+      over === null || over.id === active.id
+        ? messages.board.announceNotMoved(title(active.id))
+        : messages.board.announceDropped(title(active.id), targetName(columns, over.id)),
     onDragCancel: ({ active }) => messages.board.announceCancelled(title(active.id)),
   };
 }
