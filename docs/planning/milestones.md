@@ -44,7 +44,17 @@ Risks:
 
 ## M2 – Extension: save jobs ⏳
 
+Scope notes, settled from PROMPT.md on 2026-12-14:
+
+- **"Mark as applied" is in M2.** It is part of §3.3 (Save a job), which M2 builds. A "Mark as applied" button in the popup and side panel works on every site, including LinkedIn (popup only). On boards whose registry entry allows in-page UI (Naukri, Instahyre, Wellfound, Cutshort), a one-click prompt appears after the user clicks that board's own apply button. The stage changes only when the user clicks the prompt, never automatically.
+- **Indian ATS portals (Darwinbox, Keka, Zoho Recruit):** saving a job from them uses the generic paths (JSON-LD `JobPosting`, then the "Save this page" fallback). They get no site-specific parser in M2.
+
 ## M3 – Profile and autofill ⏳
+
+Scope notes, settled from PROMPT.md on 2026-12-14:
+
+- **Indian ATS portals are covered by the generic autofill in M3.** §1 names them as launch targets, and §3.3 says autofill matters most on company career pages and ATS forms. §3.5 describes one generic matcher (labels, attributes, per-country synonyms, all frames), and "Later" lists site-specific adapters only for US ATSs (Greenhouse, Lever, Workday). So M3 tests the generic matcher against Darwinbox, Keka and Zoho Recruit form fixtures and adds no portal-specific code. If a portal can't be filled generically, that becomes an open question for you, not a silent adapter.
+- Fixtures needed from you for M3: one saved application form each from Darwinbox, Keka and Zoho Recruit (`fixtures/<portal>/form-basic.html`).
 
 ## M4 – Reminders and email ⏳
 

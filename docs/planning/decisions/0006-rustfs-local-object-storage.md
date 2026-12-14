@@ -1,6 +1,6 @@
 # 0006. RustFS instead of MinIO for local object storage
 
-Status: Proposed (needs your OK: it changes a tool named in PROMPT.md §2) · Date: 2026-12-14
+Status: Accepted (approved 2026-12-14; replaces MinIO named in PROMPT.md §2) · Date: 2026-12-14
 
 ## Context
 

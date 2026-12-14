@@ -32,4 +32,4 @@ The license policy allows MIT, Apache-2.0, BSD-2/3-Clause, ISC, 0BSD, BlueOak-1.
 ## Consequences
 
 - Contributors need `gitleaks` installed locally (`brew install gitleaks`) or the pre-commit hook fails.
-- The dev-only license exceptions need your confirmation (open question in the M0 summary).
+- The dev-only license exceptions were approved on 2026-12-14. Any new exception needs the same approval and an entry here.
