@@ -7,7 +7,7 @@ pre-commit:
       run: gitleaks git --pre-commit --staged --redact --no-banner
     format:
       glob: '*.{ts,tsx,js,cjs,mjs,json,md,yaml,yml,css,html}'
-      run: pnpm exec prettier --check {staged_files}
+      run: pnpm exec prettier --check --no-error-on-unmatched-pattern {staged_files}
 
 commit-msg:
   commands:
