@@ -534,6 +534,10 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/parsers:
+    dependencies:
+      '@trackfill/shared':
+        specifier: workspace:*
+        version: link:../shared
     devDependencies:
       '@trackfill/config':
         specifier: workspace:*
@@ -547,6 +551,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
+      jsdom:
+        specifier: ^31.3.0
+        version: 31.3.0(@noble/hashes@2.5.0)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
