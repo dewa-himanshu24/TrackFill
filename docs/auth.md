@@ -44,7 +44,16 @@ PROMPT.md §7.1: a test auth mode exists only when `NODE_ENV=test`.
 - "Sign out" calls `/api/auth/sign-out`, which deletes the session row and clears the cookie. The web app also clears its query cache.
 - Deleting a session row revokes it immediately: the next request with that cookie gets 401.
 - Deleting a user cascades to their sessions and accounts (and jobs).
+- Signing out on the web also revokes every extension token of that user, so the extension asks to connect again.
 
 ## Extension token handoff
 
-TODO (M2): written when the extension signs in.
+The extension can't use the web cookies, so it gets its own tokens ([ADR 0011](planning/decisions/0011-extension-token-handoff.md)):
+
+1. The user accepts the consent screen in the extension, then opens **Extension** in the web app (`/connect-extension`) and clicks **Connect extension**.
+2. The page asks `POST /api/v1/extension/codes` (cookie session only) for a one-time code: 32 random bytes, valid 60 seconds, stored in Redis as a SHA-256 hash.
+3. The page sends `{ type: 'trackfill/connect', code }` to the extension with `chrome.runtime.sendMessage`, to the ids in `VITE_EXTENSION_IDS`. The extension accepts it only from the web origin, and only after consent.
+4. The extension's service worker exchanges the code at `POST /api/v1/extension/token` (`GETDEL`, so a code works once) for an access token (15 minutes) and a refresh token (30 days). Both are opaque; Postgres keeps only their hashes (`extension_tokens`).
+5. API calls carry `Authorization: Bearer <access token>`. A refresh rotates the pair; reusing a used refresh token revokes the whole family.
+
+Revocation: the extension's Disconnect calls `POST /api/v1/extension/revoke`; web sign-out revokes all of the user's extension tokens; every request looks the token up, so revocation is immediate. Bearer requests skip the cookie CSRF origin check, because another site can't make the browser attach a bearer token.

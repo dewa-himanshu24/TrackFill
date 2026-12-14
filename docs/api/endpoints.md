@@ -4,23 +4,31 @@ Short endpoint index. The full reference, with every schema, is the generated Op
 
 ## Endpoint index
 
-| Method | Path                      | Auth    | Purpose                                                                                     |
-| ------ | ------------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| GET    | `/healthz`                | none    | Liveness: the process is up                                                                 |
-| GET    | `/readyz`                 | none    | Readiness: Postgres and Redis answer within 2 s; 503 names what failed                      |
-| GET    | `/api/v1/auth/providers`  | none    | Which sign-in methods are on: `{ google, testSignIn }`                                      |
-| *      | `/api/auth/*`             | varies  | Better Auth: Google sign-in and callback, sign-out, session ([auth.md](../auth.md))         |
-| POST   | `/api/v1/test/sign-in`    | none    | Test sign-in; exists only with `NODE_ENV=test` and `TEST_AUTH=true`                         |
-| GET    | `/api/v1/me`              | session | The signed-in user: name, email, country, timezone, plan                                    |
-| GET    | `/api/v1/jobs`            | session | List jobs: filters `stage`, `source`, `q`, `createdFrom`, `createdTo`; `sort`; cursor pages |
-| POST   | `/api/v1/jobs`            | session | Save a job; 201 created, or 200 with `duplicate: true` for a posting already saved          |
-| GET    | `/api/v1/jobs/:id`        | session | One job                                                                                     |
-| PATCH  | `/api/v1/jobs/:id`        | session | Edit details or notes (not the stage)                                                       |
-| POST   | `/api/v1/jobs/:id/move`   | session | Change stage and/or order: `{ stage, afterId }`; the server computes the order key          |
-| DELETE | `/api/v1/jobs/:id`        | session | Delete the job and its timeline; 204                                                        |
-| GET    | `/api/v1/jobs/:id/events` | session | The job's timeline, newest first                                                            |
+| Method | Path                       | Auth              | Purpose                                                                                                 |
+| ------ | -------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
+| GET    | `/healthz`                 | none              | Liveness: the process is up                                                                             |
+| GET    | `/readyz`                  | none              | Readiness: Postgres and Redis answer within 2 s; 503 names what failed                                  |
+| GET    | `/api/v1/auth/providers`   | none              | Which sign-in methods are on: `{ google, testSignIn }`                                                  |
+| *      | `/api/auth/*`              | varies            | Better Auth: Google sign-in and callback, sign-out, session ([auth.md](../auth.md))                     |
+| POST   | `/api/v1/test/sign-in`     | none              | Test sign-in; exists only with `NODE_ENV=test` and `TEST_AUTH=true`                                     |
+| GET    | `/api/v1/me`               | session or bearer | The signed-in user: name, email, country, timezone, plan                                                |
+| GET    | `/api/v1/jobs`             | session           | List jobs: filters `stage`, `source`, `q`, `createdFrom`, `createdTo`; `sort`; cursor pages             |
+| POST   | `/api/v1/jobs`             | session           | Save a job; 201 created, or 200 with `duplicate: true` for a posting already saved                      |
+| GET    | `/api/v1/jobs/:id`         | session           | One job                                                                                                 |
+| PATCH  | `/api/v1/jobs/:id`         | session           | Edit details or notes (not the stage)                                                                   |
+| POST   | `/api/v1/jobs/:id/move`    | session           | Change stage and/or order: `{ stage, afterId }`; the server computes the order key                      |
+| DELETE | `/api/v1/jobs/:id`         | session           | Delete the job and its timeline; 204                                                                    |
+| GET    | `/api/v1/jobs/:id/events`  | session           | The job's timeline, newest first                                                                        |
+| GET    | `/api/v1/jobs/lookup`      | session or bearer | Before saving: `{ match: { kind: 'url' \| 'similar', job } \| null }` for `url`, or `company` + `title` |
+| POST   | `/api/v1/extension/codes`  | session only      | A one-time connect code, valid 60 s; 10 a minute                                                        |
+| POST   | `/api/v1/extension/token`  | none              | Exchange a code (`grantType: 'code'`) or refresh token (`'refresh'`) for new tokens; 30 a minute        |
+| POST   | `/api/v1/extension/revoke` | none              | Extension sign-out: revokes the refresh token's whole sign-in; 204                                      |
 
-Every `session` endpoint answers 404 for a job that isn't the caller's own.
+Every `session` endpoint answers 404 for a job that isn't the caller's own. All `/api/v1/jobs*` endpoints and `/api/v1/me` also accept the extension's `Authorization: Bearer` access token; a bearer request is authenticated by the token alone, never by cookies ([auth.md](../auth.md#extension-token-handoff)).
+
+### Duplicate lookup
+
+`GET /api/v1/jobs/lookup` answers `kind: 'url'` when a job with the same normalized URL is saved, else `kind: 'similar'` for a job at the same company (case, punctuation and suffixes like "Pvt Ltd" ignored) whose title shares at least 80% of its words, else `null`. The extension shows the first as "Already saved" and the second as a warning with "Save anyway".
 
 ### Moving a card
 

@@ -100,6 +100,7 @@ export function createBackgroundHandlers(deps: Deps) {
         return { ok: false, reason: 'invalid' };
       try {
         await deps.tokens.connect(parsed.data.code);
+        // Best effort: whatever fails to send stays queued for the next alarm or "Sync now".
         void flushQueue(deps.api, deps.queue).catch(() => undefined);
         return { ok: true };
       } catch (error) {

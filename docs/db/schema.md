@@ -56,9 +56,26 @@ The job's timeline, append-only.
 
 Editing only `notes` writes no event, so the timeline is about the job, not every keystroke.
 
+### `extension_tokens`
+
+Hashed access and refresh tokens for the browser extension ([ADR 0011](../planning/decisions/0011-extension-token-handoff.md)).
+
+| Column          | Notes                                                                          |
+| --------------- | ------------------------------------------------------------------------------ |
+| `id`, `user_id` | Owner                                                                          |
+| `family_id`     | One connect and all its refreshes; reuse of a refresh token revokes the family |
+| `kind`          | `access` or `refresh` (checked)                                                |
+| `token_hash`    | SHA-256 of the token; the token itself is never stored                         |
+| `expires_at`    | 15 minutes for access, 30 days for refresh                                     |
+| `used_at`       | Set when a refresh token is rotated; a second use is reuse                     |
+| `revoked_at`    | Set on disconnect, web sign-out or detected reuse                              |
+| `created_at`    |                                                                                |
+
+Expired rows are not cleaned up yet; a worker job will delete them (M4).
+
 ## Relations
 
-- `sessions`, `accounts`, `jobs` and `job_events` reference `users` with `ON DELETE CASCADE`.
+- `sessions`, `accounts`, `jobs`, `job_events` and `extension_tokens` reference `users` with `ON DELETE CASCADE`.
 - `job_events` references `jobs` with `ON DELETE CASCADE`: deleting a job deletes its timeline.
 
 ## Indexes
@@ -72,6 +89,8 @@ Editing only `notes` writes no event, so the timeline is about the job, not ever
 | `jobs_user_created_idx` on `(user_id, created_at desc, id desc)` | List sorted by recently saved, and the saved-date filter             |
 | `job_events_job_created_idx` on `(job_id, created_at)`           | A job's timeline                                                     |
 | `sessions_token_unique`, `*_user_id_idx`                         | Session lookup; per-user cascades and deletes                        |
+| `extension_tokens_hash_unique` on `token_hash`                   | Bearer token lookup on every extension request                       |
+| `extension_tokens_family_idx` on `family_id`                     | Revoking a family on reuse or disconnect                             |
 
 `url_hash` nulls are distinct in Postgres, so any number of jobs without a URL is allowed. Search (`q`) uses `ILIKE` on title and company; at the expected size per user (hundreds of jobs) the per-user index narrows the scan enough. Revisit with a trigram index if lists get slow.
 
