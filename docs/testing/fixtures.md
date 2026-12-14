@@ -18,13 +18,20 @@ How to save pages, name them, and write expected.json. Fixtures are the only sou
 
 ## Scrubbing personal data
 
-Pages saved while signed in show your own details (LinkedIn and Naukri put your name and photo in the header). Before committing, replace every one with an obvious fake:
+Pages saved while signed in carry your own details, mostly in inline scripts: LinkedIn puts your name, profile URL and member id in its data; Wellfound and Instahyre include your email; Cutshort puts your name in tracking URLs. They also name other people (recruiters, hiring teams). Run the scrubber on every new page:
 
-- Names → `Test User`; emails → `test.user@example.com`; phone numbers → remove them or use `+91 00000 00000`.
-- Profile photos and avatars → remove the `src` (or point it at nothing); delete inline base64 images.
-- Remove tracking ids, CSRF tokens and anything else in `<script>` that identifies you; keep `application/ld+json` blocks, which the parser reads.
+```bash
+pnpm --filter @trackfill/parsers fixtures:scrub ../../fixtures/<site>/<case>.html \
+  --replace "Your Name=Test User" --replace "you@gmail.com=test.user@example.com" \
+  --replace "your-handle=test-user" --replace "Recruiter Name=Test Recruiter"
+```
 
-`packages/parsers/src/fixtures-privacy.test.ts` fails if any fixture contains an email address (other than `example.com/.org/.net`) or an Indian mobile number. It can't spot names or photos, so check those by eye.
+It rewrites the file in place (paths are relative to `packages/parsers`):
+
+- Removes every `<script>` except `application/ld+json`, plus `<noscript>`, `<style>`, `<iframe>`, `<template>`, comments, `<link>` other than canonical, SVG drawings, image sources and hidden-input values. Parsers read the rendered markup and JSON-LD, so nothing they need goes.
+- Replaces each `--replace "real=fake"` string, in any case and in URL-encoded form. Give it every spelling: full name, first and last name, handles, emails, member ids.
+
+Then check by eye: search the file for your name, email, phone and handles, and read the page text for other people's names. `packages/parsers/src/fixtures-privacy.test.ts` fails if any fixture contains an email address (other than `example.com/.org/.net`) or an Indian mobile number, but it can't spot names. Keep the unscrubbed original outside the repository and delete it when the parser is done.
 
 ## expected.json
 
@@ -44,9 +51,17 @@ Next to each page, `<case>.expected.json`:
 ```
 
 - `url` is the address the page was saved from; the test passes it to `parseJobPage`.
-- `result` is exactly what `parseJobPage` must return. Write it by hand from what the page shows (not by pasting the parser's output), so the snapshot checks the parser rather than repeating it.
+- `result` is exactly what `parseJobPage` must return. Write the short fields (title, company, location, salary, experience, URL), `missing` and `stages` by hand from what the page shows, so the snapshot checks the parser rather than repeating it. Descriptions are too long to type: take the parser's output, then read it against the page (start, end, bullets, no button text such as "Show more").
 - `packages/parsers/src/fixtures.test.ts` runs every `.html` under `fixtures/` and compares.
 
-## Missing fixtures (M2)
+## What is saved
 
-None are saved yet. The site parsers for Naukri, Instahyre, Wellfound and Cutshort are stubs until `fixtures/<site>/job-basic.html` exists for each (plus `fixtures/naukri/job-no-salary.html` and `fixtures/linkedin/job-basic.html`). Until then those sites rely on JSON-LD and the generic fallback.
+| Fixture               | Page                                      | Notes                                                                                     |
+| --------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `naukri/job-basic`    | `/job-listings-…`, salary "Not Disclosed" | JSON-LD gives most fields (with `"-"` placeholders); the header gives the rest            |
+| `instahyre/job-basic` | `/job-<id>-…/`, a closed job              | No apply button on a closed job, so none is watched for "Mark as applied"                 |
+| `wellfound/job-basic` | `/jobs/<id>-…`                            | Sidebar `<dt>`/`<dd>` for location and experience                                         |
+| `linkedin/job-basic`  | `/jobs/view/<id>/`                        | Generated class names: read by structure (company link, next paragraphs, "About the job") |
+| `cutshort/job-basic`  | The jobs list with one job expanded       | The job's own `/job/…` link becomes the saved URL                                         |
+
+Wanted next: a Naukri page with a salary, an open Instahyre job (for its apply button), and a Cutshort `/job/…` page (the in-page button appears only there, and its layout may differ from the list).

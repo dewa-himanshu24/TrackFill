@@ -10,10 +10,12 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "fixtures:scrub": "node scripts/scrub-fixture.ts"
   },
   "devDependencies": {
     "@trackfill/config": "workspace:*",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",

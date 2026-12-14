@@ -40,7 +40,9 @@ Builds: `WXT_WEB_ORIGIN` sets the web origin at build time. The `key` in `wxt.co
 - `SITES` in `src/sites/index.ts` is the registry: id, domains, `inPageUi`, `isJobPage(url)`, `parse(document)`, `canonicalUrl`, `applyButtonSelector` and its fixtures. `findSite(url)` picks the entry; `hostPatterns` builds the manifest matches from it.
 - `parseJobPage(document, { url, selection })` runs JSON-LD `JobPosting` → the site's parser → the generic fallback (Open Graph, `<h1>`, title, selected text) and merges field by field: the first stage that found a field wins. The result says which stages contributed and which fields are missing; title and company are required.
 - Descriptions are plain text ([ADR 0012](../planning/decisions/0012-plain-text-job-descriptions.md)); HTML is turned into text in an inert document, never inserted.
-- The site parsers for Naukri, Instahyre, Wellfound and Cutshort are stubs until their fixtures are saved ([fixtures.md](../testing/fixtures.md)); on those sites JSON-LD and the fallback still fill what they can, and the user edits the rest.
+- Each site parser is written against a saved page ([fixtures.md](../testing/fixtures.md)). Boards ship generated class names, so parsers match their stable part (`[class*="jd-header-title__"]`, helpers in `src/sites/dom.ts`) or, on LinkedIn and Cutshort where nothing is stable, read by structure from a link they can find (the company link, the job link). Placeholders such as "Not Disclosed" and "-" count as missing.
+- On a page that lists several jobs (Cutshort's jobs list), the site parser returns the posting's own link, which becomes the saved URL so it matches the job page.
+- `isJobPage` decides where the in-page button appears: Naukri `/job-listings-…`, Instahyre `/job-<id>-…`, Wellfound `/jobs/<id>…`, Cutshort `/job/…`. The popup and side panel read any page.
 
 ## Autofill
 
