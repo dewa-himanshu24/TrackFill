@@ -18,14 +18,14 @@ export type ProfileValues = Omit<
   | 'updatedAt'
 >;
 
-export interface ResumeColumns {
+interface ResumeColumns {
   readonly key: string;
   readonly fileName: string;
   readonly sizeBytes: number;
   readonly uploadedAt: Date;
 }
 
-export interface StoredProfile {
+interface StoredProfile {
   readonly country: Profile['country'];
   /** Undefined until the user first saves a profile or uploads a résumé. */
   readonly row: ProfileRow | undefined;

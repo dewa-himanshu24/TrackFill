@@ -37,7 +37,7 @@ const INPUT_KINDS: Readonly<Record<string, ControlKind>> = {
   month: 'date',
 };
 
-export function controlKind(element: Element): ControlKind | null {
+function controlKind(element: Element): ControlKind | null {
   const tag = element.tagName.toLowerCase();
   if (tag !== 'input') return TAG_KINDS[tag] ?? null;
   const type = (element.getAttribute('type') ?? '').toLowerCase();

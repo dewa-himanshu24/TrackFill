@@ -312,7 +312,7 @@ function fakeExtensionTokens(): FakeExtensionTokens {
 /** A fixed 32-byte test key, version 1. */
 export const TEST_PROFILE_KEYS = `1:${Buffer.alloc(32, 7).toString('base64')}`;
 
-export interface FakeProfiles {
+interface FakeProfiles {
   /** Users that exist, with their country. */
   readonly users: Map<UserId, 'IN' | 'US'>;
   readonly rows: Map<UserId, ProfileRow>;
@@ -351,7 +351,7 @@ function emptyRow(userId: UserId, keyVersion: number): ProfileRow {
   };
 }
 
-export function fakeProfiles(): FakeProfiles {
+function fakeProfiles(): FakeProfiles {
   const users = new Map<UserId, 'IN' | 'US'>();
   const rows = new Map<UserId, ProfileRow>();
   return {

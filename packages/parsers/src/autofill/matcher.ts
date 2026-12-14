@@ -9,7 +9,7 @@ import type { ControlDescriptor, ControlKind, TextSource } from './descriptors.t
 import { containsPhrase } from './normalize.ts';
 import { FILL_FIELDS, type FillField, NOT_PROFILE, SYNONYMS, synonymsFor } from './synonyms.ts';
 
-export const MATCH_THRESHOLD = 60;
+const MATCH_THRESHOLD = 60;
 const AUTOCOMPLETE_SCORE = 100;
 
 const SOURCE_WEIGHT: Readonly<Record<TextSource, number>> = {
@@ -70,7 +70,7 @@ function textScore(descriptor: ControlDescriptor, phrases: readonly string[]): n
   return best;
 }
 
-export function fieldScore(
+function fieldScore(
   descriptor: ControlDescriptor,
   field: FillField,
   country: Profile['country'],
@@ -82,7 +82,7 @@ export function fieldScore(
 }
 
 /** A control about someone else, or a code or password, is never filled. */
-export function isNotProfile(descriptor: ControlDescriptor): boolean {
+function isNotProfile(descriptor: ControlDescriptor): boolean {
   return descriptor.texts.some(
     ({ source, text }) =>
       source !== 'nearby' && NOT_PROFILE.some((word) => containsPhrase(text, word)),
