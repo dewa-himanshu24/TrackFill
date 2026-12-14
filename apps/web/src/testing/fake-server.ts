@@ -4,16 +4,19 @@
  * (shared zod schemas) but none of its storage rules beyond what the UI needs.
  */
 import {
+  emptyProfile,
   type Job,
   type JobEvent,
   type JobStage,
   orderKeyBetween,
   PROBLEM_TYPES,
+  type Profile,
 } from '@trackfill/shared';
 
 export interface FakeServer {
   readonly fetch: typeof fetch;
   readonly jobs: Job[];
+  profile: Profile;
   readonly requests: string[];
   signedIn: boolean;
   /** Paths (method + path prefix, e.g. "POST /api/v1/jobs/") that answer with this status. */
@@ -71,7 +74,12 @@ const ME = {
   plan: 'free',
 };
 
-type Handler = (server: FakeServer, match: RegExpMatchArray, body: unknown) => Response;
+type Handler = (
+  server: FakeServer,
+  match: RegExpMatchArray,
+  body: unknown,
+  init: RequestInit | undefined,
+) => Response;
 
 function findJob(server: FakeServer, id: string | undefined): Job | undefined {
   return server.jobs.find((job) => job.id === id);
@@ -194,26 +202,80 @@ routes.push([
     json(201, { code: FAKE_CONNECT_CODE, expiresAt: new Date(Date.now() + 60_000).toISOString() }),
 ]);
 
+routes.push(
+  ['GET', /^\/api\/v1\/profile$/u, (server) => json(200, server.profile)],
+  [
+    'PUT',
+    /^\/api\/v1\/profile$/u,
+    (server, _match, body) => {
+      server.profile = { ...server.profile, ...(body as object), updatedAt: NOW };
+      return json(200, server.profile);
+    },
+  ],
+  [
+    'PUT',
+    /^\/api\/v1\/profile\/resume$/u,
+    (server, _match, _body, init) => {
+      const headers = new Headers(init?.headers);
+      const file = init?.body instanceof Blob ? init.body : new Blob();
+      server.profile = {
+        ...server.profile,
+        resume: {
+          fileName: decodeURIComponent(headers.get('x-file-name') ?? 'resume.pdf'),
+          sizeBytes: file.size,
+          uploadedAt: NOW,
+        },
+      };
+      return json(200, server.profile);
+    },
+  ],
+  [
+    'GET',
+    /^\/api\/v1\/profile\/resume$/u,
+    (server) =>
+      server.profile.resume === null
+        ? problem(404, 'No résumé uploaded')
+        : json(200, { url: 'https://storage.test/resume.pdf', expiresAt: NOW }),
+  ],
+  [
+    'DELETE',
+    /^\/api\/v1\/profile\/resume$/u,
+    (server) => {
+      server.profile = { ...server.profile, resume: null };
+      return new Response(null, { status: 204 });
+    },
+  ],
+);
+
 const PUBLIC = new Set(['/api/v1/auth/providers', '/api/v1/test/sign-in']);
 
 /** The one-time code the fake server hands out for connecting the extension. */
 export const FAKE_CONNECT_CODE = 'c'.repeat(43);
 
-function handle(server: FakeServer, method: string, path: string, body: unknown): Response {
+function handle(
+  server: FakeServer,
+  method: string,
+  path: string,
+  body: unknown,
+  init: RequestInit | undefined,
+): Response {
   for (const [prefix, status] of server.failures) {
     if (`${method} ${path}`.startsWith(prefix)) return problem(status, 'Failed on purpose');
   }
   if (!server.signedIn && !PUBLIC.has(path)) return problem(401, 'Sign in required');
   for (const [routeMethod, pattern, handler] of routes) {
     const match = routeMethod === method ? path.match(pattern) : null;
-    if (match !== null) return handler(server, match, body);
+    if (match !== null) return handler(server, match, body, init);
   }
   return problem(404, `No fake route for ${method} ${path}`);
 }
 
-export function createFakeServer(options: { jobs?: Job[]; signedIn?: boolean } = {}): FakeServer {
+export function createFakeServer(
+  options: { jobs?: Job[]; signedIn?: boolean; profile?: Profile } = {},
+): FakeServer {
   const server: FakeServer = {
     jobs: options.jobs ?? [],
+    profile: options.profile ?? emptyProfile('IN'),
     requests: [],
     signedIn: options.signedIn ?? true,
     failures: new Map(),
@@ -224,7 +286,7 @@ export function createFakeServer(options: { jobs?: Job[]; signedIn?: boolean } =
       const method = init?.method ?? 'GET';
       server.requests.push(`${method} ${url.pathname}`);
       const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
-      return Promise.resolve(handle(server, method, url.pathname, body));
+      return Promise.resolve(handle(server, method, url.pathname, body, init));
     },
   };
   return server;
