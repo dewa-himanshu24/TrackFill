@@ -1,0 +1,174 @@
+/**
+ * Database schema (PROMPT.md §4, refined in docs/db/schema.md).
+ *
+ * The users, sessions, accounts and verifications tables follow Better Auth's model (ADR 0007).
+ * Every user-owned table has `user_id` with an index, and is only queried through a repository
+ * that scopes by it (ADR 0009).
+ */
+import { COUNTRIES, JOB_SOURCES, JOB_STAGES, PLANS } from '@trackfill/shared';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  customType,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+/** Text compared byte by byte, as fractional order keys need (ADR 0008). */
+const orderKey = customType<{ data: string }>({ dataType: () => 'text COLLATE "C"' });
+
+const timestamps = {
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+};
+
+const inList = (values: readonly string[]) =>
+  sql.raw(values.map((value) => `'${value.replaceAll("'", "''")}'`).join(', '));
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey(),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    image: text('image'),
+    country: text('country', { enum: COUNTRIES }).notNull().default('IN'),
+    timezone: text('timezone').notNull().default('Asia/Kolkata'),
+    plan: text('plan', { enum: PLANS }).notNull().default('free'),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('users_email_unique').on(sql`lower(${table.email})`),
+    check('users_country_check', sql`${table.country} in (${inList(COUNTRIES)})`),
+    check('users_plan_check', sql`${table.plan} in (${inList(PLANS)})`),
+  ],
+);
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    token: text('token').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('sessions_token_unique').on(table.token),
+    index('sessions_user_id_idx').on(table.userId),
+  ],
+);
+
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    providerId: text('provider_id').notNull(),
+    accountId: text('account_id').notNull(),
+    /** OAuth tokens are encrypted by Better Auth (`encryptOAuthTokens`). */
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
+    scope: text('scope'),
+    password: text('password'),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('accounts_provider_account_unique').on(table.providerId, table.accountId),
+    index('accounts_user_id_idx').on(table.userId),
+  ],
+);
+
+export const verifications = pgTable(
+  'verifications',
+  {
+    id: uuid('id').primaryKey(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (table) => [index('verifications_identifier_idx').on(table.identifier)],
+);
+
+export const jobs = pgTable(
+  'jobs',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    source: text('source', { enum: JOB_SOURCES }).notNull(),
+    url: text('url'),
+    /** SHA-256 of the normalized URL; null when the job has no URL. */
+    urlHash: text('url_hash'),
+    title: text('title').notNull(),
+    company: text('company').notNull(),
+    location: text('location'),
+    salaryText: text('salary_text'),
+    expText: text('exp_text'),
+    description: text('description'),
+    notes: text('notes'),
+    stage: text('stage', { enum: JOB_STAGES }).notNull(),
+    position: orderKey('position').notNull(),
+    appliedAt: timestamp('applied_at', { withTimezone: true }),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('jobs_user_url_hash_unique').on(table.userId, table.urlHash),
+    index('jobs_user_stage_position_idx').on(table.userId, table.stage, table.position),
+    index('jobs_user_updated_idx').on(table.userId, table.updatedAt.desc(), table.id.desc()),
+    index('jobs_user_created_idx').on(table.userId, table.createdAt.desc(), table.id.desc()),
+    check('jobs_stage_check', sql`${table.stage} in (${inList(JOB_STAGES)})`),
+    check('jobs_source_check', sql`${table.source} in (${inList(JOB_SOURCES)})`),
+    check('jobs_url_hash_check', sql`(${table.url} is null) = (${table.urlHash} is null)`),
+    check(
+      'jobs_archived_check',
+      sql`(${table.stage} = 'archived') = (${table.archivedAt} is not null)`,
+    ),
+  ],
+);
+
+export const JOB_EVENT_TYPES = ['created', 'stage-changed', 'edited'] as const;
+
+export const jobEvents = pgTable(
+  'job_events',
+  {
+    id: uuid('id').primaryKey(),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => jobs.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type', { enum: JOB_EVENT_TYPES }).notNull(),
+    payload: jsonb('payload').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('job_events_job_created_idx').on(table.jobId, table.createdAt),
+    index('job_events_user_id_idx').on(table.userId),
+    check('job_events_type_check', sql`${table.type} in (${inList(JOB_EVENT_TYPES)})`),
+  ],
+);

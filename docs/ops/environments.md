@@ -22,7 +22,7 @@ pnpm dev:apps
 | -------------------------- | -------------------------------------------------------------------- |
 | Web app                    | http://localhost:5173                                                |
 | Extension dev server (WXT) | http://localhost:3100                                                |
-| API                        | http://127.0.0.1:3000 (`/healthz`)                                   |
+| API                        | http://127.0.0.1:3000 (`/healthz`, `/readyz`, `/docs`)               |
 | Postgres                   | localhost:54320 (user, password and database: `trackfill`)           |
 | Redis                      | localhost:6379                                                       |
 | RustFS (S3)                | http://localhost:9000, console http://localhost:9001/rustfs/console/ |
@@ -30,13 +30,18 @@ pnpm dev:apps
 
 ## Variables
 
-| Variable               | Used by     | Local value             | Notes                                        |
-| ---------------------- | ----------- | ----------------------- | -------------------------------------------- |
-| `NODE_ENV`             | api, worker | `development`           | `development`, `test` or `production`        |
-| `LOG_LEVEL`            | api, worker | `info`                  | pino level                                   |
-| `API_HOST`, `API_PORT` | api         | `127.0.0.1`, `3000`     |                                              |
-| `WEB_ORIGIN`           | api         | `http://localhost:5173` | The only browser origin allowed by CORS (M1) |
-| `DATABASE_URL`         | api         | local Postgres          | Required                                     |
-| `REDIS_URL`            | api, worker | local Redis             | Required                                     |
+| Variable                                   | Used by                 | Local value                     | Notes                                                                                                    |
+| ------------------------------------------ | ----------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                 | api, worker             | `development`                   | `development`, `test` or `production`                                                                    |
+| `LOG_LEVEL`                                | api, worker             | `info`                          | pino level                                                                                               |
+| `API_HOST`, `API_PORT`                     | api                     | `127.0.0.1`, `3000`             |                                                                                                          |
+| `WEB_ORIGIN`                               | api                     | `http://localhost:5173`         | The web app's origin: Better Auth's base URL and the only origin allowed to make state-changing requests |
+| `DATABASE_URL`                             | api                     | local Postgres                  | Required                                                                                                 |
+| `REDIS_URL`                                | api, worker             | local Redis                     | Required                                                                                                 |
+| `BETTER_AUTH_SECRET`                       | api                     | placeholder in `.env.example`   | At least 32 characters; signs session cookies. The placeholder is refused in production                  |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | api                     | empty                           | Google OAuth client; set both or neither. See [auth.md](../auth.md)                                      |
+| `TEST_AUTH`                                | api                     | `false`                         | `true` enables test sign-in; refused unless `NODE_ENV=test`                                              |
+| `ALLOW_REMOTE_DATABASE`                    | api (`db:migrate` only) | unset                           | Lets migrations run against a non-local host; needs approval first                                       |
+| `WEB_PORT`, `API_PROXY_TARGET`             | web (Vite)              | `5173`, `http://127.0.0.1:3000` | Dev server port and where `/api` is proxied; used by the E2E stack                                       |
 
 Staging and production values: TODO (M8).

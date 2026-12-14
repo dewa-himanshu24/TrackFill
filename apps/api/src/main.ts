@@ -1,14 +1,17 @@
 import { buildApp } from './app.ts';
+import { createContainer } from './container.ts';
 import { loadApiEnv } from './env.ts';
 import { createLogger } from './logger.ts';
 
 const env = loadApiEnv(process.env);
 const logger = createLogger({ level: env.LOG_LEVEL, service: 'api' });
-const app = buildApp({ logger });
+const container = createContainer(env, logger);
+const app = await buildApp(container.deps);
 
 const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
   logger.info({ signal }, 'shutting down');
   await app.close();
+  await container.close();
   process.exit(0);
 };
 

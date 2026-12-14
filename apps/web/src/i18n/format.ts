@@ -1,0 +1,27 @@
+/** Locale-aware formatting; uses the browser's locale. */
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+const relativeFormat = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function formatDate(iso: string): string {
+  return dateFormat.format(new Date(iso));
+}
+
+export function formatDateTime(iso: string): string {
+  return dateTimeFormat.format(new Date(iso));
+}
+
+/** "today", "yesterday", "3 days ago", then a date after a month. */
+export function formatRelativeDay(iso: string, now = new Date()): string {
+  const days = Math.round((startOfDay(new Date(iso)) - startOfDay(now)) / DAY_MS);
+  return Math.abs(days) > 30 ? formatDate(iso) : relativeFormat.format(days, 'day');
+}
+
+function startOfDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
