@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Popup } from './Popup.tsx';
+
+import { App } from '../../components/App.tsx';
+import { createServices } from '../../lib/services.ts';
 import './style.css';
 
 const rootElement = document.getElementById('root');
@@ -10,6 +12,6 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <Popup />
+    <App services={createServices('popup')} surface="popup" />
   </StrictMode>,
 );
