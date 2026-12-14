@@ -1,0 +1,58 @@
+# Local development services only. Credentials here are throwaway local defaults,
+# not secrets; staging and production use managed services (docs/ops/environments.md).
+name: trackfill
+
+services:
+  postgres:
+    image: postgres:19.0-alpine
+    environment:
+      POSTGRES_USER: trackfill
+      POSTGRES_PASSWORD: trackfill
+      POSTGRES_DB: trackfill
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U trackfill -d trackfill']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8.12-alpine
+    ports:
+      - '127.0.0.1:6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # S3-compatible storage standing in for Cloudflare R2. RustFS replaces MinIO,
+  # whose repository was archived and whose images are no longer published (ADR 0006).
+  object-storage:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      RUSTFS_ACCESS_KEY: trackfill-local
+      RUSTFS_SECRET_KEY: trackfill-local-secret
+    ports:
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - object-storage-data:/data
+
+  # Catches every email sent locally; web UI at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+
+volumes:
+  postgres-data:
+  object-storage-data:
