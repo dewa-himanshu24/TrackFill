@@ -40,7 +40,7 @@ Risks:
 - Docker isn't installed on the dev machine yet, so `docker compose` and Testcontainers can't be checked locally in M0.
 - The branch isn't pushed (local only for now), so CI is checked by running the same commands locally, not on GitHub.
 
-## M1 – Auth, data and tracker 🔄
+## M1 – Auth, data and tracker 🔄 (in review)
 
 Branch: `m1-tracker` (stacked on `m0-foundation` until PR #1 is merged; rebased afterwards).
 
@@ -48,16 +48,69 @@ Branch: `m1-tracker` (stacked on `m0-foundation` until PR #1 is merged; rebased 
 
 Libraries (latest stable on 2026-12-14): drizzle-orm 0.45 + drizzle-kit 0.31 + pg, better-auth 1.7, fastify-type-provider-zod 7 + @fastify/swagger, @fastify/cors, @fastify/helmet, @fastify/rate-limit, ioredis, Testcontainers 12, Playwright 1.66 + @axe-core/playwright, @dnd-kit/core 6 + sortable 10, react-hook-form 7, @faker-js/faker.
 
+Not installed after all (simpler without): **@fastify/cors**, because the API is same-site and needs no CORS (ADR 0010); **react-hook-form**, because the two job forms are small enough for plain state; **@faker-js/faker**, because the seed's 40 fake jobs come from short hand-written lists.
+
 Tasks:
 
-- [ ] Shared contracts (`packages/shared`): job stage state machine, job/job-event schemas, branded ids, pagination and problem+json shapes
-- [ ] Database: Drizzle schema for users/auth tables, jobs, job_events; first migration; UUIDv7 ids; `db:migrate`, `db:seed`
-- [ ] API foundation: composition root with db, Redis, clock; problem+json errors; zod type provider; OpenAPI at `/docs` (non-production); `/readyz`; CORS, helmet, CSRF, rate limits
-- [ ] Auth: Better Auth with Google, cookie sessions, `TEST_AUTH` mode for `NODE_ENV=test` only
-- [ ] Jobs: repository (user-scoped), service (stage transitions, ordering, events, idempotent create), routes with cursor pagination
-- [ ] Web: `apiClient` facade, sign-in page, kanban (keyboard-accessible drag and drop, reorder), list view (search, filter, sort), card drawer with timeline and notes, optimistic updates with rollback, loading/empty/error states
-- [ ] Tests: unit (services, state machine, ordering), integration with Testcontainers (routes, auth, scoping suite), contract tests, Playwright E2E with axe, CI jobs for integration and E2E
-- [ ] Docs: `auth.md`, `db/schema.md`, `db/migrations.md`, `api/conventions.md`, `api/endpoints.md`, patterns, ADRs
+- [x] Shared contracts (`packages/shared`): job stage state machine, job/job-event schemas, branded ids, pagination and problem+json shapes
+- [x] Database: Drizzle schema for users/auth tables, jobs, job_events; first migration; UUIDv7 ids; `db:migrate`, `db:seed`
+- [x] API foundation: composition root with db, Redis, clock; problem+json errors; zod type provider; OpenAPI at `/docs` (non-production); `/readyz`; CORS, helmet, CSRF, rate limits
+- [x] Auth: Better Auth with Google, cookie sessions, `TEST_AUTH` mode for `NODE_ENV=test` only
+- [x] Jobs: repository (user-scoped), service (stage transitions, ordering, events, idempotent create), routes with cursor pagination
+- [x] Web: `apiClient` facade, sign-in page, kanban (keyboard-accessible drag and drop, reorder), list view (search, filter, sort), card drawer with timeline and notes, optimistic updates with rollback, loading/empty/error states
+- [x] Tests: unit (services, state machine, ordering), integration with Testcontainers (routes, auth, scoping suite), contract tests, Playwright E2E with axe, CI jobs for integration and E2E
+- [x] Docs: `auth.md`, `db/schema.md`, `db/migrations.md`, `api/conventions.md`, `api/endpoints.md`, patterns, ADRs
+
+### Summary
+
+What was built:
+
+- **Shared contracts** (`packages/shared`): branded ids, job and job-event schemas, the stage state machine, fractional order keys, URL normalization, pagination, problem+json and current-user shapes.
+- **Database**: Drizzle schema for users (shared with Better Auth), sessions, accounts, verifications, jobs and job_events; migration `0000_init`; local-only guard on migrate and seed; seed of `demo@example.com` with 40 fake jobs. See [db/schema.md](../db/schema.md).
+- **API**: composition root (`container.ts`); problem+json errors with request ids; zod type provider and OpenAPI at `/docs` outside production; `/readyz`; helmet, CSRF origin check, JSON-only bodies, Redis-backed rate limits; Better Auth with Google and 7-day cookie sessions; test sign-in only with `NODE_ENV=test`; jobs repository, service and routes with cursor pagination, duplicate detection, idempotency keys, per-user board lock and a timeline. See [api/endpoints.md](../api/endpoints.md).
+- **Web**: `apiClient` facade; sign-in page and route guard; kanban with pointer and keyboard drag and drop and screen-reader announcements; list view with search, filters and sort in the URL; job drawer with stage menu, details, notes, timeline and delete; optimistic updates with rollback; loading, empty and error states; strings in one messages module.
+- **Tests and CI**: unit tests, Testcontainers integration tests (auth, jobs, user scoping, contracts), Playwright end-to-end tests with axe on each page; new CI steps for integration and an E2E job.
+- **Docs**: auth, schema, migrations, API conventions and endpoints, patterns, environments, tech stack, E2E testing, ADRs 0007–0010, `apps/api/CLAUDE.md` "Adding an endpoint".
+
+Commands run on 2026-12-14 and their results:
+
+| Command                                                                                                          | Result                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check` (format, typecheck, lint, boundaries, unused, unit tests with coverage, integration, E2E, licenses) | Exit 0. 0 lint errors, 0 warnings                                                                                                            |
+| `pnpm test:coverage`                                                                                             | 119 unit tests pass: api 50, web 30, shared 27, parsers 6, worker 3, config 2, extension 1. `apps/api/src/services` at 100% lines (gate 80%) |
+| `pnpm test:integration`                                                                                          | 27 pass (auth, jobs, scoping, contracts) against Postgres 19 and Redis 8.12 in Testcontainers                                                |
+| `pnpm test:e2e`                                                                                                  | 6 pass in Chrome with axe; also run 3 × `--repeat-each 3` (54 runs), all passing                                                             |
+| `pnpm check:boundaries`                                                                                          | No violations (134 modules)                                                                                                                  |
+| `pnpm check:unused`                                                                                              | Clean (only the known WXT warning)                                                                                                           |
+| `pnpm check:licenses`                                                                                            | All allowed                                                                                                                                  |
+| `pnpm build`                                                                                                     | Web initial JS 133 KB gzipped (budget 250 KB; 103 KB at M0); board chunk 18 KB, loaded separately                                            |
+| `pnpm --filter @trackfill/api db:migrate` and `db:seed` on local Docker                                          | Migration applied; "Seeded 40 jobs for demo@example.com."                                                                                    |
+
+`eslint-disable` and `@ts-expect-error`: none added. One lint configuration change, scoped to `apps/web/src/routes/**`: `@typescript-eslint/only-throw-error` allows TanStack Router's `Redirect` type, because the router redirects by throwing `redirect(...)` (a Response, not an Error). The rule stays on for everything else.
+
+Bugs found by the new tests and fixed:
+
+- Test sign-in sent a cookie that expired in 1970 (Better Auth's test helper gives seconds; it was read as milliseconds). Integration tests missed it because they copied the cookie by hand; the E2E suite caught it in a real browser. The auth integration test now checks the 7-day expiry.
+- The board announced "X is over X" right after a card was picked up, replacing "Picked up X", and "Dropped X on X" when a card went back to its place. It now keeps the pickup announcement and says "X was not moved."
+
+Review checklist ([review-checklist.md](review-checklist.md)): every item holds, with these notes.
+
+- Retryable writes are idempotent: job creation has idempotency keys and URL duplicate detection; moves and edits set state, so repeating them is safe.
+- Paid API calls: none in M1.
+- Dependency licenses: axe-core and @axe-core/playwright are MPL-2.0, allowed as development-only (E2E tests), like lightningcss; listed in [tech-stack.md](../architecture/tech-stack.md).
+
+Before you run M1 locally, update your `.env` (I don't read or edit it):
+
+- `DATABASE_URL` port is now `54320` (compose maps Postgres there because 5432 is taken on this machine).
+- Add `BETTER_AUTH_SECRET`: the API won't start without it. The placeholder in `.env.example` works locally.
+- To sign in before Google is set up: `NODE_ENV=test` and `TEST_AUTH=true`, then use "Sign in as the demo user".
+- For Google: create a client as in [auth.md](../auth.md#setting-up-a-google-oauth-client-local) and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+Follow-ups:
+
+- Rebase `m1-tracker` onto `main` once the M0 PR is merged.
+- Google sign-in has only been checked up to "not configured" (the button is disabled with a message). The full Google round trip needs your OAuth client.
+- Large boards: columns are memoized and cards render cheaply; not measured with 500 jobs in a browser yet (the seed has 40).
 
 Out of M1 (later milestones): reminders on cards (M4), plan limits (M5), export/delete account (M7).
 

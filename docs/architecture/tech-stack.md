@@ -21,21 +21,35 @@ Every tool and library: purpose, installed version, why it was chosen, and its A
 
 ## Apps and packages
 
-| Library                 | Version | Used in              | Purpose                                                  |
-| ----------------------- | ------- | -------------------- | -------------------------------------------------------- |
-| zod                     | 4.6.7   | shared, api, worker  | Validation and contracts                                 |
-| Fastify                 | 5.12.9  | api                  | HTTP server                                              |
-| pino                    | 10.4.0  | api, worker          | Structured logs with redaction (pino-pretty 13.2 in dev) |
-| React                   | 19.3.1  | web, extension       | UI                                                       |
-| Vite                    | 8.4.2   | web (and inside WXT) | Build and dev server                                     |
-| TanStack Router         | 1.171.0 | web                  | File-based routing, code splitting                       |
-| TanStack Query          | 5.108.7 | web                  | Server-state cache                                       |
-| Tailwind CSS            | 4.3.5   | web, extension       | Styling                                                  |
-| WXT                     | 0.21.5  | extension            | MV3 extension framework                                  |
-| jsdom                   | 31.3.0  | tests                | DOM for component tests                                  |
-| Testing Library (React) | 16.3.3  | tests                | Component tests                                          |
+| Library                      | Version                     | Used in              | Purpose                                                                                                                                                    |
+| ---------------------------- | --------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| zod                          | 4.6.7                       | shared, api, worker  | Validation and contracts                                                                                                                                   |
+| Fastify                      | 5.12.9                      | api                  | HTTP server                                                                                                                                                |
+| pino                         | 10.4.0                      | api, worker          | Structured logs with redaction (pino-pretty 13.2 in dev)                                                                                                   |
+| React                        | 19.3.1                      | web, extension       | UI                                                                                                                                                         |
+| Vite                         | 8.4.2                       | web (and inside WXT) | Build and dev server                                                                                                                                       |
+| TanStack Router              | 1.171.0                     | web                  | File-based routing, code splitting                                                                                                                         |
+| TanStack Query               | 5.108.7                     | web                  | Server-state cache                                                                                                                                         |
+| Tailwind CSS                 | 4.3.5                       | web, extension       | Styling                                                                                                                                                    |
+| WXT                          | 0.21.5                      | extension            | MV3 extension framework                                                                                                                                    |
+| jsdom                        | 31.3.0                      | tests                | DOM for component tests                                                                                                                                    |
+| Testing Library (React)      | 16.3.3                      | tests                | Component tests                                                                                                                                            |
+| user-event                   | 14.6.15                     | tests                | Realistic typing and clicks in component tests                                                                                                             |
+| Drizzle ORM                  | 0.45.4                      | api                  | Typed SQL and schema; drizzle-kit 0.31.11 generates migrations ([0007](../planning/decisions/0007-users-table-is-auth-user.md))                            |
+| node-postgres (pg)           | 8.23.1                      | api                  | Postgres driver                                                                                                                                            |
+| Better Auth                  | 1.7.30                      | api                  | Google sign-in and cookie sessions ([0002](../planning/decisions/0002-auth-provider.md), [0010](../planning/decisions/0010-same-site-api-and-sessions.md)) |
+| ioredis                      | 6.1.1                       | api                  | Redis client: rate limits, idempotency keys                                                                                                                |
+| uuid                         | 14.0.3                      | api                  | UUIDv7 ids                                                                                                                                                 |
+| @fastify/helmet              | 13.2.1                      | api                  | Security headers                                                                                                                                           |
+| @fastify/rate-limit          | 11.3.0                      | api                  | Rate limits shared through Redis                                                                                                                           |
+| @fastify/swagger, swagger-ui | 9.10.0, 6.1.5               | api                  | OpenAPI spec and `/docs` (outside production)                                                                                                              |
+| fastify-type-provider-zod    | 7.0.0                       | api                  | zod schemas as Fastify route schemas and OpenAPI                                                                                                           |
+| dnd-kit                      | core 6.3.1, sortable 10.0.0 | web                  | Kanban drag and drop with keyboard support and announcements                                                                                               |
+| Testcontainers               | 12.2.2                      | api, e2e tests       | Real Postgres and Redis in integration and E2E tests                                                                                                       |
+| Playwright                   | 1.66.0                      | e2e tests            | End-to-end tests in Chrome                                                                                                                                 |
+| @axe-core/playwright         | 4.14.1                      | e2e tests            | WCAG 2.2 AA checks on each page                                                                                                                            |
 
-Added in later milestones (ADR or entry here when installed): Drizzle ORM, Better Auth ([0002](../planning/decisions/0002-auth-provider.md)), BullMQ, Testcontainers, Playwright, MSW, dnd-kit, react-hook-form, Sentry, PostHog, Resend, Razorpay.
+Added in later milestones (ADR or entry here when installed): BullMQ, MSW, react-hook-form, Sentry, PostHog, Resend, Razorpay. M1 needed neither MSW (component tests use an in-memory fake `fetch`) nor react-hook-form (the job forms are small enough for plain state).
 
 ## Local services
 
@@ -48,4 +62,4 @@ Added in later milestones (ADR or entry here when installed): Drizzle ORM, Bette
 
 ## License exceptions
 
-Development-only, never shipped: lightningcss (MPL-2.0), argparse (Python-2.0), caniuse-lite (CC-BY-4.0). See [ADR 0005](../planning/decisions/0005-quality-gates.md).
+Development-only, never shipped: lightningcss (MPL-2.0), argparse (Python-2.0), caniuse-lite (CC-BY-4.0), axe-core and @axe-core/playwright (MPL-2.0; run only in end-to-end tests, as PROMPT.md §5.7 asks). See [ADR 0005](../planning/decisions/0005-quality-gates.md).
