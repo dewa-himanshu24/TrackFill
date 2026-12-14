@@ -1,0 +1,18 @@
+{
+  "url": "https://wellfound.com/jobs/4824039-senior-frontend-engineer",
+  "result": {
+    "source": "wellfound",
+    "fields": {
+      "title": "Senior Frontend Engineer",
+      "company": "Amura",
+      "location": "Velachery",
+      "salaryText": "₹35L – ₹45L",
+      "expText": "4+ years",
+      "description": "Senior Frontend Engineer (AI-Enabled) | Amura Health | Chennai\n\nAbout Amura Health\n\nAmura Health is building a transformative health platform focused on improving human potential through better health outcomes. The company believes that healthier bodies lead to healthier brains, enabling people to solve more complex problems, contribute meaningfully to society, and create a better future.The organization is building next-generation healthcare technology products and platforms that aim to redefine the way medicine is practiced globally. With a strong focus on innovation, scale, and impact, Amura Health operates in a fast-paced, high-ownership environment where engineers work on meaningful and technically challenging problems. The team has helped tens of thousands of people live better lives across 45 countries, from a base in Chennai.\n\nWhy Join Us\n\nWe are building technology that changes how medicine is practiced, and AI is central to how we do it. We are strongly looking for people who want to learn, grow and actively implement AI in the products they build and in the way they work. If you are curious, take ownership, and enjoy turning new technology into real-world impact, you will fit right in.\n\nThe Role\n\nYou will design, build and scale the systems behind our patient and doctor platforms, working across multiple tech platforms, majorly frontend . You will own features end to end, from system design to production performance, and use AI tools and workflows to build faster and smarter.\n\nExperience Required\n\n• 4-7 years of relevant experience (career started 2019 or later)\n\nFrontend & Systems\n\n• Experience with SQL and NoSQL databases\n\n• Strong understanding of caching systems like Redis\n\n• Experience with messaging systems like Kafka, RabbitMQ or SQS\n\n• Strong system design and scalability skills\n\n• Strong debugging and performance optimisation skills\n\n• React and/or React Native\n\n• Strong proficiency in JavaScript, preferably TypeScript\n\n• HTML, CSS and JavaScript, with familiarity with React / Angular / Vue\n\nDevOps & Tooling\n\n• Familiarity with AWS, Docker, Git and CI/CD pipelines\n\nAI-Enabled Engineering (Important)\n\n• Hands-on experience with AI-enabled workflows and coding using AI tools\n\n• Projects built using AI (LLMs, AI agents, automation or AI-assisted development)\n\n• A strong desire to keep learning and apply AI to real problems\n\nWhat We Value\n\n• High ownership mindset, with the ability to thrive in fast-paced environments\n\n• Real-world impact: your code will directly affect people's health\n\n• Curiosity, growth mindset and willingness to learn new technologies\n\nWork Location\n\nChennai (in office)\n\nShare your resume, GitHub or portfolio, and a short note on an AI-powered project you have built or workflow you use.",
+      "url": "https://wellfound.com/jobs/4824039-senior-frontend-engineer"
+    },
+    "missing": [],
+    "stages": ["site"],
+    "ok": true
+  }
+}

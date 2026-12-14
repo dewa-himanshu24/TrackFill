@@ -1,6 +1,7 @@
 import { JOB_LIMITS } from '@trackfill/shared';
 
 import { htmlToText, shortText } from './html-to-text.ts';
+import { unlessPlaceholder } from './text.ts';
 import type { JobFields } from './types.ts';
 
 type JsonObject = Record<string, unknown>;
@@ -55,15 +56,18 @@ function nameOf(owner: Document, value: unknown, max: number): string | undefine
   return inline(owner, value, max);
 }
 
-function addressText(owner: Document, address: unknown): string | undefined {
-  if (!isObject(address)) return inline(owner, address, JOB_LIMITS.location);
-  const parts = [
-    address['addressLocality'],
-    address['addressRegion'],
-    nameOf(owner, address['addressCountry'], 100),
-  ]
-    .map((part) => (typeof part === 'string' ? inline(owner, part, 100) : undefined))
+/** Address parts may be strings or arrays of them (Naukri), and "-" when unknown. */
+function addressParts(owner: Document, value: unknown): string[] {
+  return asArray(value)
+    .map((part) => unlessPlaceholder(nameOf(owner, part, 100)))
     .filter((part): part is string => part !== undefined);
+}
+
+function addressText(owner: Document, address: unknown): string | undefined {
+  if (!isObject(address)) return unlessPlaceholder(inline(owner, address, JOB_LIMITS.location));
+  const parts = ['addressLocality', 'addressRegion', 'addressCountry'].flatMap((key) =>
+    addressParts(owner, address[key]),
+  );
   return [...new Set(parts)].join(', ') || undefined;
 }
 

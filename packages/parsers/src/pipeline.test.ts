@@ -48,4 +48,12 @@ describe('parseJobPage', () => {
     expect(result.source).toBe('linkedin');
     expect(result.fields.url).toBe('https://www.linkedin.com/jobs/view/123/');
   });
+
+  it("uses the posting's own link when the site finds one on a list page", () => {
+    const result = parseJobPage(
+      htmlDocument('<div><h3><a href="/job/Engineer-abc">Engineer</a></h3></div>'),
+      { url: 'https://cutshort.io/jobs?q=react' },
+    );
+    expect(result.fields.url).toBe('https://cutshort.io/job/Engineer-abc');
+  });
 });

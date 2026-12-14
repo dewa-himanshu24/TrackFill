@@ -1,0 +1,17 @@
+{
+  "url": "https://www.naukri.com/job-listings-senior-front-end-engineer-travelex-mumbai-5-to-10-years-141226020619",
+  "result": {
+    "source": "naukri",
+    "fields": {
+      "title": "Senior Front End Engineer",
+      "company": "Travelex",
+      "location": "Mumbai",
+      "expText": "5+ years",
+      "description": "Senior Frontend Engineer\n\nReports to: Head of Engineering, Frontend\n\nLocation: Mumbai, India\n\nJob purpose: As a valued member of our engineering team, you will contribute to the development of our new web application, powered by a Headless CMS, using the latest frontend technologies. Working with a modern JavaScript stack, your primary focus will be on coding, testing, and enhancing the functionality of Travelex's and partner applications.\n\nBeing part of the Online team, you will be working closely with engineers, designers and the product team. While this is primarily an engineering role, we are always looking for developers who have a keen eye for product and who can contribute to the development of features at a product level before they are implemented.\n\nIf you are eager to be part of a dynamic team, contribute to Travelex's digital-first strategy, and be part of a company that values its employees while prioritising work-life balance, we invite you to explore this exciting opportunity with us.\n\nKey accountabilities and decision ownership:\n\n• Writing clean, well-tested and maintainable code\n• Ensure high performance and scalability of web applications\n• Thorough troubleshooting and debugging to diagnose technical issues\n• Keep up to date with the latest trends and emerging technologies\n• Identify technical debt and potential areas for improvement\n• Actively contribute to discussions on product features, providing valuable input based on technical considerations\n• Participate in code reviews, identifying opportunities for improvement and mentoring junior team members when needed\n• Knowledge of best practices in security, performance and accessibility\n\nSkills, knowledge, and experience:\n\nMust have:\n\n• 5+ years of experience in frontend development, building dynamic and responsive web applications\n• Demonstrated fluency with TypeScript, React and frameworks such as NextJS\n• Familiarity with state management libraries (Zustand, Redux, MobX etc.)\n• Experience working with GraphQL/REST APIs\n• Knowledge of the web platform, including HTML, CSS and Browser APIs\n• Experience with the testing pyramid and tools such as Vitest, Jest, Playwright\n• Understanding of CI/CD practices and deployment pipelines\n• Proficient in using version control systems (Git)\n• Experience of working with at least one headless CMS tool (preferably Sanity) including -\n• Configure & customize CMS studio for content modelling, schemas, document types, input components, validation rules, user roles, permissions, workflows & publishing strategies\n• Integrate CMS webhooks, front-end API's using the most optimized approach\n\n(SSG/ISR/SSR/CSR) basis the use-case\n\nNice to have:\n\n• Experience with design systems and component libraries\n• Familiarity with responsive design principles and accessibility standards\n• Experience in agile software development methodologies",
+      "url": "https://www.naukri.com/job-listings-senior-front-end-engineer-travelex-mumbai-5-to-10-years-141226020619"
+    },
+    "missing": ["salaryText"],
+    "stages": ["json-ld"],
+    "ok": true
+  }
+}

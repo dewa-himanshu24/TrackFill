@@ -1,0 +1,18 @@
+{
+  "url": "https://cutshort.io/jobs",
+  "result": {
+    "source": "cutshort",
+    "fields": {
+      "title": "Full Stack Developer ( Node Js & React Js )",
+      "company": "Product Based Co",
+      "location": "Bengaluru (Bangalore), Chennai",
+      "salaryText": "₹25L - ₹32L / yr",
+      "expText": "3 - 6 yrs",
+      "description": "Hiring Full Stack Engineer ( Node Js & React js )\n\nExp : 4 - 6 yrs\n\nEdu : BE/B.Tech\n\nWork Location : Bengaluru / Chennai Hybrid\n\nF2F Interview Must\n\nOnly female Candidate.\n\nSkills :\n\nStrong Full Stack experience Node Js 70% , React Js 30% .\n\nExp in Express .Js , Javascript, Postgre SQL.\n\nRecent experience building and deploying web or mobile applications.\n\nExperience improving application performance, page load times, user experience and overall application efficiency.\n\nExperience building AI-powered chatbots, conversational interfaces or AI agents and integrating LLMs with application data/APIs.\n\nExperience working from a Product Based / SAAS Based. Cos Only",
+      "url": "https://cutshort.io/job/Full-Stack-Developer-Node-Js-React-Js-Bengaluru-Bangalore-Chennai-Vikash-Technologies-XNZMDbKf"
+    },
+    "missing": [],
+    "stages": ["site"],
+    "ok": true
+  }
+}

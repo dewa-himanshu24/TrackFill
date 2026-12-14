@@ -30,12 +30,16 @@ describe('site registry', () => {
     ]);
   });
 
-  it('has unique ids, and site parsers return nothing until their fixtures exist', () => {
+  it('has unique ids, and site parsers return nothing on pages without their markup', () => {
     expect(new Set(SITES.map((site) => site.id)).size).toBe(SITES.length);
     const document = htmlDocument('<h1>x</h1>');
     for (const site of SITES) {
       expect(site.parse(document, new URL(`https://${site.domains[0] ?? ''}/jobs/1`))).toEqual({});
     }
+  });
+
+  it('lists a fixture for every site', () => {
+    for (const site of SITES) expect(site.fixtures).toContain('job-basic');
   });
 });
 
@@ -65,10 +69,26 @@ describe('linkedin', () => {
       expect(linkedin.canonicalUrl?.(url)).toBe(url.href);
     }
   });
+});
 
-  it('treats every other path on an in-page board as a possible job page', () => {
-    const naukri = SITES.find((site) => site.id === 'naukri');
-    expect(naukri?.isJobPage(new URL('https://www.naukri.com/'))).toBe(false);
-    expect(naukri?.isJobPage(new URL('https://www.naukri.com/job-listings-1'))).toBe(true);
+describe('job pages on in-page boards', () => {
+  const cases: [string, string, boolean][] = [
+    [
+      'naukri',
+      'https://www.naukri.com/job-listings-senior-engineer-acme-pune-3-to-5-years-1',
+      true,
+    ],
+    ['naukri', 'https://www.naukri.com/react-jobs-in-pune', false],
+    ['instahyre', 'https://www.instahyre.com/job-427641-frontend-developer-at-acme/', true],
+    ['instahyre', 'https://www.instahyre.com/candidate/opportunities/', false],
+    ['wellfound', 'https://wellfound.com/jobs/4824039-senior-frontend-engineer', true],
+    ['wellfound', 'https://wellfound.com/company/acme/jobs/4824039-senior-engineer', true],
+    ['wellfound', 'https://wellfound.com/jobs', false],
+    ['cutshort', 'https://cutshort.io/job/Full-Stack-Developer-Acme-XNZMDbKf', true],
+    ['cutshort', 'https://cutshort.io/jobs', false],
+  ];
+
+  it.each(cases)('%s: %s is a job page: %s', (id, url, expected) => {
+    expect(SITES.find((site) => site.id === id)?.isJobPage(new URL(url))).toBe(expected);
   });
 });

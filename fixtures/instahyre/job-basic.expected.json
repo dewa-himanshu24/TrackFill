@@ -1,0 +1,17 @@
+{
+  "url": "https://www.instahyre.com/job-427641-frontend-developer-at-goodscore-bangalore/",
+  "result": {
+    "source": "instahyre",
+    "fields": {
+      "title": "Frontend Developer",
+      "company": "GoodScore",
+      "location": "Bangalore",
+      "expText": "1-4 Years",
+      "description": "We're looking for React Frontend Engineers who love building fast, scalable, and intuitive user interfaces. You'll work closely with product, design, and backend teams to translate ideas into high-quality user experiences that directly impact business outcomes. This role is ideal for someone who enjoys owning features end-to-end, writing clean code, and shipping fast in a high-growth environment.\n\nResponsibilities:\n\n• Build and maintain high-performance web applications using React.js.\n• Translate product and design requirements into responsive, pixel-perfect UIs.\n• Optimize applications for maximum speed, scalability, and usability.\n• Work closely with backend engineers to integrate APIs seamlessly.\n• Drive component reusability, code quality, and best practices.\n• Debug issues, improve performance, and ensure cross-browser compatibility.\n• Participate in code reviews, architecture discussions, and sprint planning.\n\nRequirements:\n\n• A strong engineering background with 1-4 years of experience in frontend development using frameworks such as React is required.\n• Proficiency in HTML, CSS, and JavaScript is required to build responsive and interactive user interfaces.\n• Hands-on experience with UI frameworks such as Bootstrap, Material UI, Tailwind CSS, or Kendo UI is required.\n• Experience in building responsive and mobile-friendly web applications is required.\n• Basic knowledge of JavaScript scripting, including ServiceNow scripting, is an added advantage.\n• Knowledge of web performance optimization techniques and browser debugging tools is required.\n• Strong problem-solving, communication, and teamwork skills.",
+      "url": "https://www.instahyre.com/job-427641-frontend-developer-at-goodscore-bangalore/"
+    },
+    "missing": ["salaryText"],
+    "stages": ["site"],
+    "ok": true
+  }
+}

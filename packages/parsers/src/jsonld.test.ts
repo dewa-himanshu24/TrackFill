@@ -74,6 +74,28 @@ describe('parseJsonLd', () => {
     });
   });
 
+  it('reads address parts given as arrays and skips "-" placeholders (Naukri)', () => {
+    const fields = parseJsonLd(
+      jsonLdPage({
+        '@type': 'JobPosting',
+        title: 'Engineer',
+        jobLocation: {
+          address: {
+            addressLocality: ['Mumbai'],
+            addressRegion: ['Mumbai'],
+            streetAddress: ['-'],
+            addressCountry: '-',
+          },
+        },
+      }),
+    );
+    expect(fields?.location).toBe('Mumbai');
+    const unknown = parseJsonLd(
+      jsonLdPage({ '@type': 'JobPosting', title: 'x', jobLocation: { address: '-' } }),
+    );
+    expect(unknown?.location).toBeUndefined();
+  });
+
   it('formats months of experience and leaves out bad salaries', () => {
     const fields = parseJsonLd(
       jsonLdPage({

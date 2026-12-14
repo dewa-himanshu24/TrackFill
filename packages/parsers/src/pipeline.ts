@@ -10,6 +10,7 @@ import {
   type ParseResult,
   type ParserStage,
   REQUIRED_FIELDS,
+  type SiteEntry,
 } from './types.ts';
 
 export interface ParseOptions {
@@ -42,6 +43,14 @@ function merge(stages: readonly (readonly [ParserStage, JobFields | undefined])[
 }
 
 /**
+ * The page's own URL identifies the posting for duplicate checks. A site may canonicalize it, or
+ * read the posting's own link when the page lists several (Cutshort's jobs list).
+ */
+function postingUrl(pageUrl: URL, site: SiteEntry | undefined, found: JobFields | undefined) {
+  return site?.canonicalUrl?.(pageUrl) ?? found?.url ?? pageUrl.href;
+}
+
+/**
  * Parses the job on the page the user is viewing (PROMPT.md §7.3): JSON-LD `JobPosting`, then the
  * site's parser, then the generic fallback. The first stage that finds a field wins it.
  */
@@ -49,13 +58,13 @@ export function parseJobPage(document: Document, options: ParseOptions): ParseRe
   const pageUrl = new URL(options.url);
   const site = findSite(pageUrl);
   const jsonLd = parseJsonLd(document);
+  const siteFields = site?.parse(document, pageUrl);
   const { fields, used } = merge([
     ['json-ld', jsonLd],
-    ['site', site?.parse(document, pageUrl)],
+    ['site', siteFields],
     ['fallback', parseFallback(document, options.selection)],
   ]);
-  // The page's own URL identifies the posting for duplicate checks; a site may canonicalize it.
-  const url = site?.canonicalUrl?.(pageUrl) ?? pageUrl.href;
+  const url = postingUrl(pageUrl, site, siteFields);
   const source: JobSource = site?.id ?? (jsonLd === undefined ? 'other' : 'career-page');
   const missing = JOB_FIELDS.filter((field) => field !== 'url' && fields[field] === undefined);
   const missingRequired = REQUIRED_FIELDS.filter((field) => fields[field] === undefined);
