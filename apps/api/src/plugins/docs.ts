@@ -11,6 +11,11 @@ export async function registerDocs(app: FastifyInstance, serveUi: boolean): Prom
       components: {
         securitySchemes: {
           session: { type: 'apiKey', in: 'cookie', name: 'better-auth.session_token' },
+          bearer: {
+            type: 'http',
+            scheme: 'bearer',
+            description: 'Extension access token (ADR 0011)',
+          },
         },
       },
     },

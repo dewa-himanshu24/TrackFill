@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppBoardRouteImport } from './routes/_app/board'
+import { Route as AppConnectExtensionRouteImport } from './routes/_app/connect-extension'
 import { Route as AppJobsRouteImport } from './routes/_app/jobs'
 
 const IndexRoute = IndexRouteImport.update({
@@ -34,6 +35,11 @@ const AppBoardRoute = AppBoardRouteImport.update({
   path: '/board',
   getParentRoute: () => AppRoute,
 } as any)
+const AppConnectExtensionRoute = AppConnectExtensionRouteImport.update({
+  id: '/connect-extension',
+  path: '/connect-extension',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppJobsRoute = AppJobsRouteImport.update({
   id: '/jobs',
   path: '/jobs',
@@ -44,12 +50,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/board': typeof AppBoardRoute
+  '/connect-extension': typeof AppConnectExtensionRoute
   '/jobs': typeof AppJobsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/board': typeof AppBoardRoute
+  '/connect-extension': typeof AppConnectExtensionRoute
   '/jobs': typeof AppJobsRoute
 }
 export interface FileRoutesById {
@@ -58,14 +66,22 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/_app/board': typeof AppBoardRoute
+  '/_app/connect-extension': typeof AppConnectExtensionRoute
   '/_app/jobs': typeof AppJobsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in' | '/board' | '/jobs'
+  fullPaths: '/' | '/sign-in' | '/board' | '/connect-extension' | '/jobs'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sign-in' | '/board' | '/jobs'
-  id: '__root__' | '/' | '/_app' | '/sign-in' | '/_app/board' | '/_app/jobs'
+  to: '/' | '/sign-in' | '/board' | '/connect-extension' | '/jobs'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/sign-in'
+    | '/_app/board'
+    | '/_app/connect-extension'
+    | '/_app/jobs'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -104,6 +120,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBoardRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/connect-extension': {
+      id: '/_app/connect-extension'
+      path: '/connect-extension'
+      fullPath: '/connect-extension'
+      preLoaderRoute: typeof AppConnectExtensionRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/jobs': {
       id: '/_app/jobs'
       path: '/jobs'
@@ -116,11 +139,13 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppBoardRoute: typeof AppBoardRoute
+  AppConnectExtensionRoute: typeof AppConnectExtensionRoute
   AppJobsRoute: typeof AppJobsRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppBoardRoute: AppBoardRoute,
+  AppConnectExtensionRoute: AppConnectExtensionRoute,
   AppJobsRoute: AppJobsRoute,
 }
 

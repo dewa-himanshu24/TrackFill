@@ -43,5 +43,9 @@ pnpm dev:apps
 | `TEST_AUTH`                                | api                     | `false`                         | `true` enables test sign-in; refused unless `NODE_ENV=test`                                              |
 | `ALLOW_REMOTE_DATABASE`                    | api (`db:migrate` only) | unset                           | Lets migrations run against a non-local host; needs approval first                                       |
 | `WEB_PORT`, `API_PROXY_TARGET`             | web (Vite)              | `5173`, `http://127.0.0.1:3000` | Dev server port and where `/api` is proxied; used by the E2E stack                                       |
+| `VITE_EXTENSION_IDS`                       | web (build)             | unset (the dev id)              | Comma-separated extension ids the Connect page may message; defaults to `DEV_EXTENSION_ID`               |
+| `WXT_WEB_ORIGIN`                           | extension (build)       | `http://localhost:5173`         | The web origin the extension talks to and accepts the connect message from                               |
+| `WXT_STORE_BUILD`                          | extension (build)       | unset                           | `true` leaves the dev signing key out of production builds for the Web Store                             |
+| `WXT_E2E_HOSTS`                            | extension (E2E build)   | unset                           | Extra origins the E2E build may read; also moves its output to `.output/e2e`. Never set for real builds  |
 
 Staging and production values: TODO (M8).

@@ -14,10 +14,16 @@ import {
   registerAuthRoutes,
   registerTestAuthRoutes,
 } from './routes/auth.ts';
-import { requireAuthentication } from './routes/authenticate.ts';
+import {
+  requireAuthentication,
+  sessionAuthenticator,
+  sessionOrBearerAuthenticator,
+} from './routes/authenticate.ts';
+import { registerExtensionCodeRoute, registerExtensionTokenRoutes } from './routes/extension.ts';
 import { type ReadinessChecks, registerHealthRoutes } from './routes/health.ts';
 import { registerJobRoutes } from './routes/jobs.ts';
 import { registerMeRoutes } from './routes/me.ts';
+import type { ExtensionAuthService } from './services/extension-auth-service.ts';
 import type { JobsService } from './services/jobs-service.ts';
 
 const REQUEST_ID_HEADER = 'x-request-id';
@@ -39,6 +45,7 @@ export interface AppDependencies {
   readonly testAuth?: TestAuthPort | undefined;
   readonly jobs: JobsService;
   readonly users: UsersRepository;
+  readonly extensionAuth: ExtensionAuthService;
 }
 
 /**
@@ -68,17 +75,31 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await registerDocs(app, deps.config.serveDocs);
 
   registerHealthRoutes(app, deps.readiness);
-  registerAuthRoutes(app, deps.auth, deps.config.webOrigin);
+  registerAuthRoutes(app, deps.auth, {
+    webOrigin: deps.config.webOrigin,
+    // Signing out of the web app signs every connected extension out too (PROMPT.md §7.5).
+    onSignOut: (userId) => deps.extensionAuth.revokeAll(userId),
+  });
   registerAuthProviderRoutes(app, {
     google: deps.config.googleSignIn,
     testSignIn: deps.testAuth !== undefined,
   });
   if (deps.testAuth !== undefined) registerTestAuthRoutes(app, deps.testAuth);
 
+  registerExtensionTokenRoutes(app, deps.extensionAuth);
+
+  // Web app and extension (session cookie or extension bearer token).
   await app.register((scope, _options, done) => {
-    requireAuthentication(scope, deps.auth);
+    requireAuthentication(scope, sessionOrBearerAuthenticator(deps.auth, deps.extensionAuth));
     registerMeRoutes(scope, deps.users);
     registerJobRoutes(scope, deps.jobs);
+    done();
+  });
+
+  // Web app only: an extension token can't mint codes for another extension.
+  await app.register((scope, _options, done) => {
+    requireAuthentication(scope, sessionAuthenticator(deps.auth));
+    registerExtensionCodeRoute(scope, deps.extensionAuth);
     done();
   });
 

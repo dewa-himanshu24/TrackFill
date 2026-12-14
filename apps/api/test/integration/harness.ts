@@ -76,3 +76,34 @@ export async function signIn(api: Api, name = 'Test User'): Promise<SignedInUser
 function cookieHeader(response: LightMyRequestResponse): string {
   return response.cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ');
 }
+
+export interface ConnectedExtension {
+  readonly accessToken: string;
+  readonly refreshToken: string;
+  /** Headers for API requests made by the extension: its token and its own origin. */
+  readonly headers: Record<string, string>;
+}
+
+export const EXTENSION_ORIGIN = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
+
+/** Connects an extension for a signed-in user, as the web app's connect page does (ADR 0011). */
+export async function connectExtension(api: Api, user: SignedInUser): Promise<ConnectedExtension> {
+  const code = await api.app.inject({
+    method: 'POST',
+    url: '/api/v1/extension/codes',
+    headers: user.headers,
+  });
+  if (code.statusCode !== 201) throw new Error(`code failed: ${code.body}`);
+  const token = await api.app.inject({
+    method: 'POST',
+    url: '/api/v1/extension/token',
+    headers: { origin: EXTENSION_ORIGIN },
+    payload: { grantType: 'code', code: code.json<{ code: string }>().code },
+  });
+  if (token.statusCode !== 200) throw new Error(`token failed: ${token.body}`);
+  const tokens = token.json<{ accessToken: string; refreshToken: string }>();
+  return {
+    ...tokens,
+    headers: { authorization: `Bearer ${tokens.accessToken}`, origin: EXTENSION_ORIGIN },
+  };
+}

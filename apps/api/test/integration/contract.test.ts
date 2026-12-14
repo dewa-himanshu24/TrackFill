@@ -6,6 +6,9 @@
 import {
   createJobResultSchema,
   currentUserSchema,
+  extensionCodeSchema,
+  extensionTokensSchema,
+  jobLookupResultSchema,
   jobEventListSchema,
   jobPageSchema,
   jobSchema,
@@ -68,10 +71,29 @@ describe('responses match the shared contracts', () => {
     for (const sort of ['updated-desc', 'created-desc', 'company-asc', 'board']) {
       jobPageSchema.parse((await call('GET', `/api/v1/jobs?sort=${sort}&q=contract`)).body);
     }
+    const lookup = await call('GET', '/api/v1/jobs/lookup?company=Acme&title=Contract%20Engineer');
+    expect(jobLookupResultSchema.parse(lookup.body).match?.kind).toBe('similar');
+
     const events = jobEventListSchema.parse((await call('GET', `/api/v1/jobs/${id}/events`)).body);
     expect(events.items.map((event) => event.type)).toEqual(['stage-changed', 'created']);
 
     expect((await call('DELETE', `/api/v1/jobs/${id}`)).status).toBe(204);
+  });
+
+  it('covers the extension token endpoints', async () => {
+    const code = extensionCodeSchema.parse((await call('POST', '/api/v1/extension/codes')).body);
+    const exchanged = await api.app.inject({
+      method: 'POST',
+      url: '/api/v1/extension/token',
+      payload: { grantType: 'code', code: code.code },
+    });
+    const tokens = extensionTokensSchema.parse(exchanged.json<unknown>());
+    const refreshed = await api.app.inject({
+      method: 'POST',
+      url: '/api/v1/extension/token',
+      payload: { grantType: 'refresh', refreshToken: tokens.refreshToken },
+    });
+    extensionTokensSchema.parse(refreshed.json<unknown>());
   });
 
   it('returns problem+json for every kind of error', async () => {

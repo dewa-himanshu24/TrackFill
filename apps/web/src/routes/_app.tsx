@@ -55,6 +55,13 @@ function AppLayout() {
           >
             {messages.nav.list}
           </Link>
+          <Link
+            to="/connect-extension"
+            className={navLink}
+            activeProps={{ 'aria-current': 'page', className: 'bg-slate-100' }}
+          >
+            {messages.nav.extension}
+          </Link>
         </nav>
         <div className="ml-auto flex items-center gap-3 text-sm text-slate-600">
           <span>{me.data?.name}</span>

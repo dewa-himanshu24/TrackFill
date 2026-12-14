@@ -8,7 +8,7 @@ WXT + React Manifest V3 extension. Entry points live in `entrypoints/`.
 - Read only the page the user is viewing, and only after a click. No crawling, auto-apply, auto-submit or automated messages.
 - Autofill never clicks Submit; every filled field is highlighted.
 - No remotely hosted code. Remote selector config is data only, validated with zod.
-- Least privilege: permissions are added only when a milestone needs them, with a justification in `docs/architecture/extension.md`. Current permissions: none.
+- Least privilege: permissions are added only when a milestone needs them, with a justification in `docs/architecture/extension.md`. Current permissions (M2): `storage`, `activeTab`, `scripting`, `sidePanel`, `alarms`; hosts: the web origin and the `inPageUi` boards from the registry; optional hosts requested per site from the side panel.
 - The service worker is stateless; state goes in `chrome.storage`.
 - Consent screen before any data is sent to the server.
 - In-page UI uses Shadow DOM (`createShadowRootUi`).

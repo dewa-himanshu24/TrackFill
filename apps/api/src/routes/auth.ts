@@ -1,4 +1,5 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { UserId } from '@trackfill/shared';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
 import type { AuthPort, TestAuthPort, TestSignInCookie } from '../auth/auth.ts';
@@ -14,29 +15,50 @@ export function toFetchHeaders(request: FastifyRequest): Headers {
   return headers;
 }
 
+function toFetchRequest(request: FastifyRequest, webOrigin: string): Request {
+  const hasBody = request.method !== 'GET' && request.body !== undefined;
+  return new Request(new URL(request.url, webOrigin), {
+    method: request.method,
+    headers: toFetchHeaders(request),
+    ...(hasBody ? { body: JSON.stringify(request.body) } : {}),
+  });
+}
+
+async function sendFetchResponse(reply: FastifyReply, response: Response): Promise<FastifyReply> {
+  reply.status(response.status);
+  for (const [name, value] of response.headers) {
+    if (name !== 'set-cookie') reply.header(name, value);
+  }
+  const cookies = response.headers.getSetCookie();
+  if (cookies.length > 0) reply.header('set-cookie', cookies);
+  return reply.send(response.body === null ? null : await response.text());
+}
+
+export interface AuthRouteOptions {
+  readonly webOrigin: string;
+  /** Runs after a successful sign-out, for the user who signed out. */
+  readonly onSignOut?: (userId: UserId) => Promise<void>;
+}
+
+const SIGN_OUT_PATH = `${AUTH_BASE_PATH}/sign-out`;
+
 /** Mounts Better Auth's handler under /api/auth (sign-in, callback, session, sign-out). */
-export function registerAuthRoutes(app: FastifyInstance, auth: AuthPort, webOrigin: string): void {
+export function registerAuthRoutes(
+  app: FastifyInstance,
+  auth: AuthPort,
+  { webOrigin, onSignOut }: AuthRouteOptions,
+): void {
   app.route({
     method: ['GET', 'POST'],
     url: `${AUTH_BASE_PATH}/*`,
     schema: { hide: true },
     config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
     async handler(request, reply) {
-      const hasBody = request.method !== 'GET' && request.body !== undefined;
-      const response = await auth.handle(
-        new Request(new URL(request.url, webOrigin), {
-          method: request.method,
-          headers: toFetchHeaders(request),
-          ...(hasBody ? { body: JSON.stringify(request.body) } : {}),
-        }),
-      );
-      reply.status(response.status);
-      for (const [name, value] of response.headers) {
-        if (name !== 'set-cookie') reply.header(name, value);
-      }
-      const cookies = response.headers.getSetCookie();
-      if (cookies.length > 0) reply.header('set-cookie', cookies);
-      return reply.send(response.body === null ? null : await response.text());
+      const signingOut = request.method === 'POST' && request.url.split('?')[0] === SIGN_OUT_PATH;
+      const userId = signingOut ? await auth.getUserId(toFetchHeaders(request)) : null;
+      const response = await auth.handle(toFetchRequest(request, webOrigin));
+      if (userId !== null && response.ok) await onSignOut?.(userId);
+      return sendFetchResponse(reply, response);
     },
   });
 }

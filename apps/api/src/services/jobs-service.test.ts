@@ -322,3 +322,49 @@ describe('list', () => {
     }
   });
 });
+
+describe('lookup', () => {
+  it('finds the job saved at the same URL, written differently', async () => {
+    const harness = createHarness();
+    const { job } = await harness.jobs.create(alice, {
+      ...posting,
+      url: 'https://jobs.example.com/42?utm_source=feed',
+    });
+    expect(await harness.jobs.lookup(alice, { url: 'https://JOBS.example.com/42/' })).toEqual({
+      match: { kind: 'url', job },
+    });
+    expect(await harness.jobs.lookup(bob, { url: 'https://jobs.example.com/42' })).toEqual({
+      match: null,
+    });
+  });
+
+  it('finds a similar job at the same company when the URL is new', async () => {
+    const harness = createHarness();
+    const { job } = await harness.jobs.create(alice, {
+      ...posting,
+      company: 'Acme Labs Pvt Ltd',
+      title: 'Sr. Backend Engineer',
+    });
+    const similar = { company: 'Acme Labs', title: 'Senior Backend Engineer' };
+    expect(
+      await harness.jobs.lookup(alice, { url: 'https://other.example.com/1', ...similar }),
+    ).toEqual({ match: { kind: 'similar', job } });
+    expect(await harness.jobs.lookup(bob, similar)).toEqual({ match: null });
+    expect(
+      await harness.jobs.lookup(alice, { company: 'Acme Labs', title: 'Frontend Engineer' }),
+    ).toEqual({ match: null });
+  });
+
+  it('finds nothing without a URL match or a usable company', async () => {
+    const harness = createHarness();
+    await harness.jobs.create(alice, posting);
+    expect(await harness.jobs.lookup(alice, { url: 'https://x.example.com/' })).toEqual({
+      match: null,
+    });
+    expect(
+      await harness.jobs.lookup(alice, { company: 'Pvt Ltd', title: 'Backend Engineer' }),
+    ).toEqual({
+      match: null,
+    });
+  });
+});

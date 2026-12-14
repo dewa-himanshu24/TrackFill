@@ -5,6 +5,8 @@ import {
   initialStageTimestamps,
   type Job,
   type JobEvent,
+  type JobLookupQuery,
+  type JobLookupResult,
   jobEventSchema,
   jobIdSchema,
   type JobPage,
@@ -29,6 +31,7 @@ import type {
   JobsUnitOfWork,
 } from '../repositories/jobs-repository.ts';
 import { decodeCursor, encodeCursor } from './job-cursor.ts';
+import { companySearchWord, isSimilarJob } from './job-similarity.ts';
 
 export interface JobsServiceDependencies {
   readonly unitOfWork: JobsUnitOfWork;
@@ -337,6 +340,29 @@ async function jobTimeline(deps: Deps, userId: UserId, id: string): Promise<JobE
   });
 }
 
+/** How many same-company jobs to compare titles against. */
+const SIMILAR_CANDIDATES = 50;
+
+/** Duplicate check before saving: an exact URL match first, then a similar job (PROMPT.md §3.3). */
+async function lookupJob(
+  deps: Deps,
+  userId: UserId,
+  query: JobLookupQuery,
+): Promise<JobLookupResult> {
+  return deps.unitOfWork(async (repository) => {
+    if (query.url !== undefined) {
+      const exact = await repository.findByUrlHash(userId, hashJobUrl(query.url));
+      if (exact !== undefined) return { match: { kind: 'url', job: toJobDto(exact) } };
+    }
+    const { company, title } = query;
+    const word = company === undefined ? undefined : companySearchWord(company);
+    if (company === undefined || title === undefined || word === undefined) return { match: null };
+    const candidates = await repository.findByCompanyWord(userId, word, SIMILAR_CANDIDATES);
+    const similar = candidates.find((row) => isSimilarJob(row, { company, title }));
+    return { match: similar === undefined ? null : { kind: 'similar', job: toJobDto(similar) } };
+  });
+}
+
 export function createJobsService(deps: JobsServiceDependencies) {
   return {
     create: (userId: UserId, input: CreateJobInput, idempotencyKey?: string) =>
@@ -348,6 +374,7 @@ export function createJobsService(deps: JobsServiceDependencies) {
     move: (userId: UserId, id: string, input: MoveJobInput) => moveJob(deps, userId, id, input),
     remove: (userId: UserId, id: string) => removeJob(deps, userId, id),
     timeline: (userId: UserId, id: string) => jobTimeline(deps, userId, id),
+    lookup: (userId: UserId, query: JobLookupQuery) => lookupJob(deps, userId, query),
   };
 }
 

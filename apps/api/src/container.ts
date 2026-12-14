@@ -12,10 +12,13 @@ import { systemClock } from './clock.ts';
 import { createDatabase } from './db/client.ts';
 import type { ApiEnv } from './env.ts';
 import { createEventBus } from './events.ts';
+import { createRedisExtensionCodeStore } from './extension-codes.ts';
 import { createRedisIdempotencyStore } from './idempotency.ts';
 import { generateId } from './ids.ts';
+import { createExtensionTokensRepository } from './repositories/extension-tokens-repository.ts';
 import { createJobsUnitOfWork } from './repositories/jobs-repository.ts';
 import { createUsersRepository } from './repositories/users-repository.ts';
+import { createExtensionAuthService } from './services/extension-auth-service.ts';
 import { createJobsService } from './services/jobs-service.ts';
 
 export interface Container {
@@ -73,6 +76,12 @@ export function createContainer(env: ApiEnv, logger: FastifyBaseLogger): Contain
       testAuth,
       jobs,
       users: createUsersRepository(database.db),
+      extensionAuth: createExtensionAuthService({
+        repository: createExtensionTokensRepository(database.db),
+        codes: createRedisExtensionCodeStore(redis),
+        clock: systemClock,
+        generateId,
+      }),
     },
     async close() {
       await events.settle();

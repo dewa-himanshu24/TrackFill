@@ -172,3 +172,33 @@ export const jobEvents = pgTable(
     check('job_events_type_check', sql`${table.type} in (${inList(JOB_EVENT_TYPES)})`),
   ],
 );
+
+export const EXTENSION_TOKEN_KINDS = ['access', 'refresh'] as const;
+
+/**
+ * Extension access and refresh tokens (ADR 0011). Only SHA-256 hashes are stored. A family is one
+ * extension sign-in; rotating a refresh token keeps the family, and reusing a spent one revokes it.
+ */
+export const extensionTokens = pgTable(
+  'extension_tokens',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    familyId: uuid('family_id').notNull(),
+    kind: text('kind', { enum: EXTENSION_TOKEN_KINDS }).notNull(),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    /** Set when a refresh token is rotated; presenting it again revokes the family. */
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('extension_tokens_hash_unique').on(table.tokenHash),
+    index('extension_tokens_user_id_idx').on(table.userId),
+    index('extension_tokens_family_idx').on(table.familyId),
+    check('extension_tokens_kind_check', sql`${table.kind} in (${inList(EXTENSION_TOKEN_KINDS)})`),
+  ],
+);
