@@ -204,12 +204,40 @@ Not done in M2:
 
 Before you try the extension locally: run `pnpm --filter @trackfill/extension build`, load `apps/extension/.output/chrome-mv3` as an unpacked extension in Chrome, accept the consent screen, then open **Extension** in the web app and click Connect. A non-default web origin needs `WXT_WEB_ORIGIN` at build time.
 
-## M3 – Profile and autofill ⏳
+## M3 – Profile and autofill 🔄
 
 Scope notes, settled from PROMPT.md on 2026-12-14:
 
 - **Indian ATS portals are covered by the generic autofill in M3.** §1 names them as launch targets, and §3.3 says autofill matters most on company career pages and ATS forms. §3.5 describes one generic matcher (labels, attributes, per-country synonyms, all frames), and "Later" lists site-specific adapters only for US ATSs (Greenhouse, Lever, Workday). So M3 tests the generic matcher against Darwinbox, Keka and Zoho Recruit form fixtures and adds no portal-specific code. If a portal can't be filled generically, that becomes an open question for you, not a silent adapter.
 - Fixtures needed from you for M3: one saved application form each from Darwinbox, Keka and Zoho Recruit (`fixtures/<portal>/form-basic.html`).
+
+Branch: `m3-autofill`.
+
+### Plan
+
+Decisions (ADRs 0014–0016):
+
+- **Encryption** (ADR 0014): CTC, expected CTC, desired salary and self-identification answers are AES-256-GCM encrypted with versioned keys from `PROFILE_ENCRYPTION_KEYS`; user id and field name are bound in as authenticated data.
+- **Résumé** (ADR 0015): one PDF per user, at most 5 MB, uploaded through the API (checked for `%PDF-`), stored in a private bucket; the web gets 5-minute signed URLs, the extension downloads through the API.
+- **Autofill** (ADR 0016, your choice): "Fill this form" from the popup or side panel on any page (all frames, `activeTab`); a floating Fill button only on sites you turn on (optional permission, registered content script). Scored matcher with per-country synonyms in `packages/parsers`. Fields that already have a value are left alone; nothing is ever submitted.
+- **Country** stays on `users.country` (one source of truth); the profile page edits it and shows that country's fields.
+
+Tasks:
+
+- [ ] Shared contracts: profile (common, IN, US fields), money, self-identification answers, résumé metadata
+- [ ] API: `profiles` table and migration, encryption module and keyring env, object storage adapter (S3 + fake), profile service and routes (`GET/PUT /api/v1/profile`, résumé upload, signed URL, download, delete), redaction paths
+- [ ] Web: profile page with country-specific fields, money inputs (lakhs per annum, USD), résumé upload, "Decline to answer" defaults
+- [ ] Parsers: field descriptors, normalizer, synonyms dictionary (IN, US), scored matcher with threshold
+- [ ] Extension: filler (native setter + events, selects, radios, checkboxes, dates, files), highlight and report, "Fill this form" across frames, per-site button with registered content scripts, host permission for embedded ATS frames
+- [ ] Tests: encryption (round trip, wrong AAD, key rotation), profile service and routes, integration (encrypted columns hold no plain text, scoping), matcher per synonym, filler against form fixtures, Playwright fill on a local form page that never submits
+- [ ] Docs: `ux-flows.md`, autofill section of `extension.md`, schema, endpoints, environments, security (encryption), privacy inventory
+
+Form fixtures needed from you (you chose all four kinds): `fixtures/greenhouse/form-basic.html`, `fixtures/lever/form-basic.html`, one Indian ATS (`fixtures/darwinbox/form-basic.html`, `keka` or `zoho-recruit`), and one company career page (`fixtures/<company>/form-basic.html`). Save the empty form, with the page's own URL; I scrub them as in M2.
+
+Risks:
+
+- Form fixtures decide the synonyms; until they arrive the matcher is tested on hand-written forms only.
+- Some ATS forms use custom widgets (div-based dropdowns, typeaheads) that no generic filler can set; those stay unfilled and are counted as not filled.
 
 ## M4 – Reminders and email ⏳
 
