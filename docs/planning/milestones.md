@@ -119,12 +119,42 @@ Risks:
 - 500-card board responsiveness: needs memoized columns and, if measured slow, virtualization.
 - Cookie auth across web (5173) and API (3000): solved in development by a Vite proxy so the API is same-origin; production needs both on one site (ADR in this milestone).
 
-## M2 – Extension: save jobs ⏳
+## M2 – Extension: save jobs 🔄
 
 Scope notes, settled from PROMPT.md on 2026-12-14:
 
 - **"Mark as applied" is in M2.** It is part of §3.3 (Save a job), which M2 builds. A "Mark as applied" button in the popup and side panel works on every site, including LinkedIn (popup only). On boards whose registry entry allows in-page UI (Naukri, Instahyre, Wellfound, Cutshort), a one-click prompt appears after the user clicks that board's own apply button. The stage changes only when the user clicks the prompt, never automatically.
 - **Indian ATS portals (Darwinbox, Keka, Zoho Recruit):** saving a job from them uses the generic paths (JSON-LD `JobPosting`, then the "Save this page" fallback). They get no site-specific parser in M2.
+
+Branch: `m2-extension` (stacked on `m1-tracker` until PR #2 is merged).
+
+### Plan
+
+Decisions (ADRs 0011–0013):
+
+- **Extension tokens** (ADR 0011): the web app's "Connect extension" page gets a one-time code (60 s, stored hashed in Redis) and hands it to the extension through `externally_connectable`. The extension swaps it at `POST /api/v1/extension/token` for an opaque 15-minute access token and a 30-day rotating refresh token, stored SHA-256-hashed in Postgres. Reusing a spent refresh token revokes the whole token family. Web sign-out and extension sign-out revoke tokens. Bearer requests skip the cookie CSRF check because they carry no cookies.
+- **Plain-text descriptions** (ADR 0012, your choice): parsers turn description HTML into text with paragraphs and bullets kept as line breaks, so nothing is ever rendered as markup.
+- **Parser pipeline and site registry** (ADR 0013): parsers run in the page on click, never on the server. JSON-LD `JobPosting` → site parser → generic fallback, merged field by field; each run reports its missing fields. Each site entry declares its id, domains, whether in-page UI is allowed, its parser and its fixtures. The manifest host list and content-script matches are generated from the registry.
+- **Duplicates** (your choice): an exact URL match shows the existing job instead of saving; a same-company, similar-title match warns and offers "Save anyway".
+- **No CORS plugin**: the extension reaches the API through its host permission for the web origin, which Chrome exempts from CORS; browsers get no cross-origin access at all (still "only the web app and extension").
+- Parser failure telemetry goes through a `reportParseFailure(site, fields)` port that logs locally; Sentry is wired in M7. Remote selector config ("may be shipped") is not built.
+
+Tasks:
+
+- [ ] Shared contracts: extension code/token schemas, connect message, job lookup query and result
+- [ ] Parsers: types, HTML-to-text, JSON-LD parser, generic fallback, site registry, pipeline, fixture snapshot harness; site parsers for Naukri, Instahyre, Wellfound, Cutshort, LinkedIn **once fixtures arrive**
+- [ ] API: `extension_tokens` table and migration, token service (issue, exchange, refresh with rotation, reuse detection, revoke), bearer auth beside cookies, revocation on sign-out, `GET /api/v1/jobs/lookup` (URL + fuzzy match)
+- [ ] Web: `/connect-extension` page that hands a code to the extension
+- [ ] Extension: permissions, background (token store and refresh, connect handler, offline queue with alarms), consent screen, popup and side panel (read page on open, editable form, duplicate notice, save, mark as applied, queued count, disconnect), in-page Save button in Shadow DOM for boards that allow it with SPA navigation handling, LinkedIn popup-only
+- [ ] Tests: parsers on fixtures, token service unit + integration (expiry, rotation, reuse, revocation, scoping), lookup, extension unit tests, Playwright with the built extension (connect, save from a local fixture page, duplicate)
+- [ ] Docs: `architecture/extension.md`, parser patterns in `architecture/patterns.md`, `testing/fixtures.md`, `testing/e2e.md`, `auth.md` (token handoff), endpoints, schema, ADRs
+
+Fixtures needed from you (none in the repo yet): `fixtures/naukri/job-basic.html` (and `job-no-salary.html` if possible), `fixtures/instahyre/job-basic.html`, `fixtures/wellfound/job-basic.html`, `fixtures/cutshort/job-basic.html`, `fixtures/linkedin/job-basic.html` (a single `/jobs/view/…` posting). Until they arrive, those sites fall back to JSON-LD and the generic parser.
+
+Risks:
+
+- Site parsers and the in-page button's placement depend on fixtures; without them only the generic paths are tested.
+- Chrome 137+ ignores `--load-extension`, so extension E2E runs in Playwright's Chromium.
 
 ## M3 – Profile and autofill ⏳
 
