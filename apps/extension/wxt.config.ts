@@ -21,6 +21,8 @@ const DEV_PUBLIC_KEY =
 // Permissions and why: docs/architecture/extension.md. LinkedIn gets no host permission and no
 // content script: the popup reads it through activeTab only (PROMPT.md §1).
 export default defineConfig({
+  // The E2E build goes to its own folder so it never replaces a development build.
+  outDir: e2eHosts.length > 0 ? '.output/e2e' : '.output',
   modules: ['@wxt-dev/module-react'],
   manifest: ({ mode }) => ({
     name: 'TrackFill',

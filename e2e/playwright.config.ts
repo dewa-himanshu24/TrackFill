@@ -7,6 +7,8 @@ const ci = process.env['CI'] === 'true';
 /**
  * End-to-end tests against the real web app and API, backed by throwaway Postgres and Redis
  * containers (global-setup.ts). Locally they run in the installed Chrome; CI installs Chromium.
+ * The extension tests always use Playwright's Chromium (`playwright install chromium`), since
+ * branded Chrome no longer loads unpacked extensions from the command line.
  */
 export default defineConfig({
   testDir: './tests',
