@@ -3,6 +3,7 @@ export { jobEventIdSchema, jobIdSchema, userIdSchema } from './ids.ts';
 export type { JobEventId, JobId, UserId } from './ids.ts';
 export {
   createJobInputSchema,
+  createJobResultSchema,
   JOB_LIMITS,
   JOB_SORTS,
   JOB_SOURCES,
@@ -19,6 +20,7 @@ export {
 } from './jobs.ts';
 export type {
   CreateJobInput,
+  CreateJobResult,
   Job,
   JobEvent,
   JobEventType,
@@ -32,7 +34,10 @@ export type {
 export { REDACTED_LOG_PATHS } from './logging.ts';
 export { isValidOrderKey, OrderKeyError, orderKeyBetween } from './order-key.ts';
 export { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, pageQuerySchema, pageSchema } from './pagination.ts';
+export { normalizeJobUrl } from './url.ts';
 export { PROBLEM_TYPES, problemSchema } from './problem.ts';
 export type { Problem, ProblemType } from './problem.ts';
 export { initialStageTimestamps, JOB_STAGES, transitionStage } from './stages.ts';
 export type { JobStage, StageTimestamps, StageTransition } from './stages.ts';
+export { COUNTRIES, currentUserSchema, PLANS } from './users.ts';
+export type { CurrentUser } from './users.ts';

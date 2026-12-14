@@ -115,6 +115,10 @@ export const listJobsQuerySchema = pageQuerySchema.extend({
 });
 export type ListJobsQuery = z.infer<typeof listJobsQuerySchema>;
 
+/** A create returns the existing job with `duplicate: true` when the URL was already saved. */
+export const createJobResultSchema = z.object({ job: jobSchema, duplicate: z.boolean() });
+export type CreateJobResult = z.infer<typeof createJobResultSchema>;
+
 export const jobPageSchema = pageSchema(jobSchema);
 export type JobPage = z.infer<typeof jobPageSchema>;
 
