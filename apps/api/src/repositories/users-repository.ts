@@ -1,8 +1,8 @@
 import type { UserId } from '@trackfill/shared';
 import { and, eq, isNull } from 'drizzle-orm';
 
-import type { Database } from '../db/client.ts';
-import { users } from '../db/schema.ts';
+import type { Database } from '@trackfill/db';
+import { users } from '@trackfill/db';
 
 export type UserRow = typeof users.$inferSelect;
 

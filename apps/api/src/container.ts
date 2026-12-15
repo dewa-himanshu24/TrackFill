@@ -10,7 +10,7 @@ import type { AppDependencies } from './app.ts';
 import { createAuth } from './auth/better-auth.ts';
 import { systemClock } from './clock.ts';
 import { createFieldCipher, parseKeyring } from './crypto/field-cipher.ts';
-import { createDatabase, type Database } from './db/client.ts';
+import { createDatabase, type Database } from '@trackfill/db';
 import type { ApiEnv } from './env.ts';
 import { createEventBus } from './events.ts';
 import { createRedisExtensionCodeStore } from './extension-codes.ts';

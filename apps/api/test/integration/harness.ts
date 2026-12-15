@@ -3,7 +3,7 @@ import { inject } from 'vitest';
 
 import { buildApp } from '../../src/app.ts';
 import { type Container, createContainer } from '../../src/container.ts';
-import { createDatabase, type DatabaseHandle } from '../../src/db/client.ts';
+import { createDatabase, type DatabaseHandle } from '@trackfill/db';
 import { loadApiEnv, LOCAL_AUTH_SECRET } from '../../src/env.ts';
 import { createLogger } from '../../src/logger.ts';
 import { silentLogger } from '../../src/testing/fakes.ts';

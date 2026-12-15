@@ -3,7 +3,7 @@ import { RedisContainer } from '@testcontainers/redis';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import type { TestProject } from 'vitest/node';
 
-import { createDatabase } from '../../src/db/client.ts';
+import { createDatabase } from '@trackfill/db';
 
 declare module 'vitest' {
   export interface ProvidedContext {

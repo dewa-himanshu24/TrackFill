@@ -1,0 +1,24 @@
+{
+  "name": "@trackfill/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@trackfill/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@trackfill/config": "workspace:*",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3"
+  }
+}

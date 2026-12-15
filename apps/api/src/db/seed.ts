@@ -13,9 +13,9 @@ import { generateId } from '../ids.ts';
 import { createLogger } from '../logger.ts';
 import { createJobsUnitOfWork } from '../repositories/jobs-repository.ts';
 import { createJobsService } from '../services/jobs-service.ts';
-import { createDatabase } from './client.ts';
+import { createDatabase } from '@trackfill/db';
 import { assertLocalDatabase } from './local-only.ts';
-import { jobs, users } from './schema.ts';
+import { jobs, users } from '@trackfill/db';
 
 export const DEMO_EMAIL = 'demo@example.com';
 

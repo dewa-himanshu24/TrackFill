@@ -5,8 +5,8 @@
 import type { UserId } from '@trackfill/shared';
 import { and, eq, isNull } from 'drizzle-orm';
 
-import type { Database } from '../db/client.ts';
-import { extensionTokens, users } from '../db/schema.ts';
+import type { Database } from '@trackfill/db';
+import { extensionTokens, users } from '@trackfill/db';
 
 export type ExtensionTokenRow = typeof extensionTokens.$inferSelect;
 type NewExtensionTokenRow = typeof extensionTokens.$inferInsert;

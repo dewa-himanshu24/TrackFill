@@ -4,7 +4,7 @@ import { defineConfig } from 'drizzle-kit';
 // needs no database connection.
 export default defineConfig({
   dialect: 'postgresql',
-  schema: './src/db/schema.ts',
+  schema: '../../packages/db/src/schema.ts',
   out: './drizzle',
   strict: true,
 });

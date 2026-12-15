@@ -5,8 +5,8 @@
 import { JOB_STAGES, type JobSort, type JobStage, type UserId } from '@trackfill/shared';
 import { and, asc, desc, eq, gt, gte, ilike, lt, ne, or, type SQL, sql } from 'drizzle-orm';
 
-import type { Database } from '../db/client.ts';
-import { jobEvents, jobs } from '../db/schema.ts';
+import type { Database } from '@trackfill/db';
+import { jobEvents, jobs } from '@trackfill/db';
 
 export type JobRow = typeof jobs.$inferSelect;
 export type NewJobRow = typeof jobs.$inferInsert;
