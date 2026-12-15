@@ -35,6 +35,7 @@ function fullProfile(country: 'IN' | 'US'): Profile {
     portfolioUrl: 'https://test-user.example.com',
     yearsOfExperience: 4,
     skills: ['TypeScript', 'React'],
+    resume: { fileName: 'Test User.pdf', sizeBytes: 1024, uploadedAt: '2026-12-15T00:00:00.000Z' },
     india: {
       currentCtc: lakhsToMoney(12),
       expectedCtc: lakhsToMoney(18),
@@ -61,8 +62,11 @@ function formCases(): [string, string][] {
     );
 }
 
+/** The control's id, or its name where the id is missing or empty (Zoho renders `id=""`). */
 const keyOf = (control: Element) =>
-  control.getAttribute('id') ?? control.getAttribute('name') ?? '?';
+  [control.getAttribute('id'), control.getAttribute('name')].find(
+    (key) => key !== null && key !== '',
+  ) ?? '?';
 
 describe('application form fixtures', () => {
   it('there is at least one', () => {

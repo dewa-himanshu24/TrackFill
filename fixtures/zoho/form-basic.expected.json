@@ -1,0 +1,18 @@
+{
+  "url": "https://futuristiclabs.zohorecruit.in/jobs/Careers/145077000000549126/Accounts-Associate",
+  "country": "IN",
+  "fillable": 18,
+  "fields": {
+    "rec-form_145077000000003149": "firstName",
+    "rec-form_145077000000003151": "lastName",
+    "rec-form_145077000000003155": "email",
+    "rec-form_145077000000003161": "phone",
+    "rec-form_145077000000003163": "portfolioUrl",
+    "inputId": "city",
+    "rec-form_145077000000003179": "yearsOfExperience",
+    "rec-form_145077000000003199": "currentCtc",
+    "rec-form_145077000000003197": "expectedCtc",
+    "rec-form_145077000002422439": "noticePeriod",
+    "rec-form_145077000000017197_file": "resume"
+  }
+}

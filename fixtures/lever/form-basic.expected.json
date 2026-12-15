@@ -1,0 +1,13 @@
+{
+  "url": "https://jobs.lever.co/drivetrain/5ebd7e09-3f2b-4c53-a0be-0649bdd84842/apply",
+  "country": "IN",
+  "fillable": 7,
+  "fields": {
+    "resume-upload-input": "resume",
+    "name": "fullName",
+    "email": "email",
+    "phone": "phone",
+    "location-input": "city",
+    "urls[LinkedIn]": "linkedinUrl"
+  }
+}

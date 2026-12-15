@@ -1,0 +1,20 @@
+{
+  "url": "https://pramana.keka.com/careers/",
+  "country": "IN",
+  "fillable": 23,
+  "fields": {
+    "resume-upload": "resume",
+    "firstName": "firstName",
+    "lastName": "lastName",
+    "mobilePhone.number": "phone",
+    "email": "email",
+    "workExperience": "yearsOfExperience",
+    "workExperience.months": "yearsOfExperience",
+    "availability": "noticePeriod",
+    "expectedSalary": "expectedCtc",
+    "currentSalary": "currentCtc",
+    "currentLocation": "city",
+    "efdf4d49-494a-400d-897e-ad79ad434d6d": "currentCtc",
+    "291fb08d-06f8-4e8a-bb01-e5d5f5e4c50d": "portfolioUrl"
+  }
+}

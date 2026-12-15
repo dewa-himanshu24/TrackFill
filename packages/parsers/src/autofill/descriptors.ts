@@ -52,11 +52,45 @@ function controlKind(element: Element): ControlKind | null {
 const textOf = (element: Element | null | undefined) =>
   element === null || element === undefined ? '' : element.textContent.trim();
 
+const ROW_DEPTH = 12;
+const LETTER = /\p{L}/u;
+
+/** A label that could be the question: has words (not just "₹"), and isn't the control's own. */
+function questionLabel(label: Element, element: Element): boolean {
+  return !label.contains(element) && LETTER.test(label.textContent);
+}
+
+/**
+ * A label that sits beside the control's wrapper rather than around it or pointing at it
+ * (`div.row > label + div > … > input`, as Zoho Recruit renders). Walking up, the first ancestor
+ * holding a question label is the question's row, if that label is its only one and points at
+ * nothing else.
+ */
+function rowLabel(element: Element): Element | null {
+  let row = element.parentElement;
+  for (let depth = 0; depth < ROW_DEPTH && row !== null; depth += 1) {
+    const labels = [...row.querySelectorAll('label')].filter((label) =>
+      questionLabel(label, element),
+    );
+    if (labels.length > 1) return null;
+    const [label] = labels;
+    if (label !== undefined) return label.hasAttribute('for') ? null : label;
+    row = row.parentElement;
+  }
+  return null;
+}
+
 function labelText(element: Element): string {
   const document = element.ownerDocument;
   const id = element.getAttribute('id');
-  const byFor = id === null ? null : document.querySelector(`label[for="${CSS.escape(id)}"]`);
-  return textOf(byFor ?? element.closest('label'));
+  const byFor =
+    id === null || id === '' ? null : document.querySelector(`label[for="${CSS.escape(id)}"]`);
+  // The first that says something: a checkbox's own label may be an empty styling wrapper.
+  return (
+    [byFor, element.closest('label'), rowLabel(element)]
+      .map(textOf)
+      .find((text) => LETTER.test(text)) ?? ''
+  );
 }
 
 function ariaText(element: Element): string {

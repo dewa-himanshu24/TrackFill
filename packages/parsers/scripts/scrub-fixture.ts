@@ -34,6 +34,8 @@ const STRIP_ATTRIBUTES = {
   // Inertia apps (Greenhouse's job boards) embed the signed-in user's page state, with ids,
   // tokens and recent searches, as JSON in one attribute.
   '[data-page]': ['data-page'],
+  // Captcha site keys are public, but the secret scanner can't tell them from API keys.
+  '[data-sitekey]': ['data-sitekey'],
 };
 
 function stripDocument(document: Document): void {
@@ -101,9 +103,11 @@ const pairs = values.replace.map((pair) => {
 });
 
 for (const file of positionals) {
-  const dom = new JSDOM(readFileSync(file, 'utf8'));
+  // Trimmed: a trailing newline would be parsed into <body> and grow on every run.
+  const dom = new JSDOM(readFileSync(file, 'utf8').trimEnd());
   stripDocument(dom.window.document);
   if (values['clear-form']) clearForms(dom.window.document);
-  writeFileSync(file, `${replaceAll(dom.serialize(), pairs)}\n`);
+  // Exactly one trailing newline, so scrubbing a scrubbed file changes nothing.
+  writeFileSync(file, `${replaceAll(dom.serialize(), pairs).trimEnd()}\n`);
   process.stdout.write(`Scrubbed ${file}\n`);
 }
