@@ -2,7 +2,10 @@
  * The scoping suite (ADR 0009): user B must never read or change user A's data through any
  * endpoint. Every new user-owned endpoint gets a case here.
  */
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { reminders } from '@trackfill/db';
 
 import { type Api, connectExtension, signIn, type SignedInUser, startApi } from './harness.ts';
 
@@ -40,6 +43,12 @@ describe("another user's job", () => {
         payload: { stage: 'offer', afterId: null },
       },
       { method: 'GET', url: `/api/v1/jobs/${alicesJobId}/events` },
+      {
+        method: 'PUT',
+        url: `/api/v1/jobs/${alicesJobId}/reminder`,
+        payload: { dueDate: '2099-01-01' },
+      },
+      { method: 'DELETE', url: `/api/v1/jobs/${alicesJobId}/reminder` },
       { method: 'DELETE', url: `/api/v1/jobs/${alicesJobId}` },
     ] as const;
 
@@ -200,5 +209,51 @@ describe("another user's profile and résumé", () => {
       headers: alice.headers,
     });
     expect(own.rawPayload.equals(pdf)).toBe(true);
+  });
+});
+
+describe("another user's reminder", () => {
+  it('is never listed, marked or cancelled by them', async () => {
+    const job = await api.app.inject({
+      method: 'POST',
+      url: '/api/v1/jobs',
+      headers: alice.headers,
+      payload: { title: 'Reminder role', company: 'Acme' },
+    });
+    const jobId = job.json<{ job: { id: string } }>().job.id;
+    const set = await api.app.inject({
+      method: 'PUT',
+      url: `/api/v1/jobs/${jobId}/reminder`,
+      headers: alice.headers,
+      payload: { dueDate: '2099-01-01', note: 'Private note' },
+    });
+    const reminderId = set.json<{ id: string }>().id;
+    // As if the worker had sent it, so it is due for a Chrome notification.
+    await api.database.db
+      .update(reminders)
+      .set({ status: 'sent', sentAt: new Date() })
+      .where(eq(reminders.id, reminderId));
+
+    const bobsExtension = await connectExtension(api, bob);
+    const list = await api.app.inject({
+      url: '/api/v1/reminders/notifications',
+      headers: bobsExtension.headers,
+    });
+    expect(list.json<{ items: unknown[] }>().items).toEqual([]);
+    const marked = await api.app.inject({
+      method: 'POST',
+      url: `/api/v1/reminders/${reminderId}/notified`,
+      headers: bobsExtension.headers,
+    });
+    expect(marked.statusCode).toBe(404);
+
+    const alicesExtension = await connectExtension(api, alice);
+    const alicesList = await api.app.inject({
+      url: '/api/v1/reminders/notifications',
+      headers: alicesExtension.headers,
+    });
+    expect(alicesList.json<{ items: { id: string; note: string }[] }>().items).toEqual([
+      expect.objectContaining({ id: reminderId, note: 'Private note' }),
+    ]);
   });
 });

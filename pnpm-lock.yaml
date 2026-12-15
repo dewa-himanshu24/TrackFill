@@ -489,6 +489,12 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@testcontainers/postgresql':
+        specifier: ^12.2.2
+        version: 12.2.2(bare-buffer@3.7.4)(supports-color@7.2.0)
+      '@testcontainers/redis':
+        specifier: ^12.2.2
+        version: 12.2.2(bare-buffer@3.7.4)(supports-color@7.2.0)
       '@trackfill/config':
         specifier: workspace:*
         version: link:../../packages/config
