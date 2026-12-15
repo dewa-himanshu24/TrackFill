@@ -8,7 +8,7 @@ import type { Profile } from '@trackfill/shared';
 import { type ControlDescriptor, describeControl } from './descriptors.ts';
 import { matchControl } from './matcher.ts';
 import type { FillField } from './synonyms.ts';
-import { fillValue, type FillValue } from './values.ts';
+import { fillValue, type FillValue, wholeYears } from './values.ts';
 
 export type FormControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -87,7 +87,18 @@ export function planFill(
     const value = fillValue(match.field, profile, questionText(descriptor));
     if (value !== null) items.push({ field: match.field, value, controls: group });
   }
-  return { items, fillable };
+  return { items: splitExperience(items), fillable };
+}
+
+/** When a form asks experience as years plus months, the years box gets whole years only. */
+function splitExperience(items: FillItem[]): FillItem[] {
+  const experience = items.filter((item) => item.field === 'yearsOfExperience');
+  if (!experience.some((item) => item.value.kind === 'number' && item.value.unit === 'units')) {
+    return items;
+  }
+  return items.map((item) =>
+    item.field === 'yearsOfExperience' ? { ...item, value: wholeYears(item.value) } : item,
+  );
 }
 
 const MIN_FORM_FIELDS = 3;

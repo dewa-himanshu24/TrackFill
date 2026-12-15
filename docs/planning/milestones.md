@@ -209,7 +209,7 @@ Before you try the extension locally: run `pnpm --filter @trackfill/extension bu
 Scope notes, settled from PROMPT.md on 2026-12-14:
 
 - **Indian ATS portals are covered by the generic autofill in M3.** §1 names them as launch targets, and §3.3 says autofill matters most on company career pages and ATS forms. §3.5 describes one generic matcher (labels, attributes, per-country synonyms, all frames), and "Later" lists site-specific adapters only for US ATSs (Greenhouse, Lever, Workday). So M3 tests the generic matcher against Darwinbox, Keka and Zoho Recruit form fixtures and adds no portal-specific code. If a portal can't be filled generically, that becomes an open question for you, not a silent adapter.
-- Fixtures needed from you for M3: one saved application form each from Darwinbox, Keka and Zoho Recruit (`fixtures/<portal>/form-basic.html`).
+- Fixtures needed from you for M3: one saved application form each from Darwinbox, Keka and Zoho Recruit (`fixtures/<portal>/form-basic.html`). Keka and Zoho Recruit arrived 2026-12-15; both fill generically, so no portal-specific code was needed.
 
 Branch: `m3-autofill`.
 
@@ -230,7 +230,7 @@ Tasks:
 - [x] Parsers: field descriptors, normalizer, synonyms dictionary (IN, US), scored matcher with threshold
 - [x] Extension: filler (native setter + events, selects, radios, checkboxes, files; date inputs are recognised but the profile has no date answers yet), highlight and report, "Fill this form" across frames, per-site button with registered content scripts, host permission for embedded ATS frames
 - [x] Tests: encryption (round trip, wrong AAD, key rotation), profile service and routes, integration (encrypted columns hold no plain text, scoping), matcher per synonym, filler on hand-written forms, Playwright fill on a local form page that never submits
-- [ ] Tests: filler against your saved form fixtures (Greenhouse, Lever, an Indian ATS, a career page): waiting on the fixtures. M3's done-when ("Fill correctly completes my test forms") is met only after these pass
+- [ ] Tests: filler against your saved form fixtures. Done (2026-12-15) for Greenhouse, Lever, Keka and Zoho Recruit (`fixtures/*/form-basic.html`, checked by `packages/parsers/src/autofill/fixtures.test.ts`). Still waiting on one company career-page form. M3's done-when ("Fill correctly completes my test forms") is met once that passes and you have tried Fill on your own forms
 - [x] Docs: `ux-flows.md`, autofill section of `extension.md`, schema, endpoints, environments, security (encryption), privacy inventory
 
 Form fixtures needed from you (you chose all four kinds): `fixtures/greenhouse/form-basic.html`, `fixtures/lever/form-basic.html`, one Indian ATS (`fixtures/darwinbox/form-basic.html`, `keka` or `zoho-recruit`), and one company career page (`fixtures/<company>/form-basic.html`). Save the empty form, with the page's own URL; I scrub them as in M2.
@@ -238,7 +238,7 @@ Form fixtures needed from you (you chose all four kinds): `fixtures/greenhouse/f
 Risks:
 
 - Form fixtures decide the synonyms; until they arrive the matcher is tested on hand-written forms only.
-- Some ATS forms use custom widgets (div-based dropdowns, typeaheads) that no generic filler can set; those stay unfilled and are counted as not filled.
+- Some ATS forms use custom widgets (div-based dropdowns, typeaheads) that no generic filler can set. Confirmed on Greenhouse: 11 of its questions are react-select dropdowns. They are left unfilled and not counted in "Filled N of M"; choosing options in them would be a Greenhouse adapter, which PROMPT.md §8 lists under "Later".
 
 ## M4 – Reminders and email ⏳
 

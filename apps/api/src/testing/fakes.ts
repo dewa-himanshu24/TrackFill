@@ -364,8 +364,14 @@ function fakeProfiles(): FakeProfiles {
       },
       save(userId, country, values) {
         users.set(userId, country);
-        const row = { ...(rows.get(userId) ?? emptyRow(userId, values.keyVersion)), ...values };
-        rows.set(userId, { ...row, updatedAt: new Date() });
+        // Store and return the same row, as the real upsert's RETURNING does; returning a copy
+        // with an earlier updatedAt made "save, then read back" differ by a millisecond.
+        const row = {
+          ...(rows.get(userId) ?? emptyRow(userId, values.keyVersion)),
+          ...values,
+          updatedAt: new Date(),
+        };
+        rows.set(userId, row);
         return done(row);
       },
       setResume(userId, resume, keyVersion) {

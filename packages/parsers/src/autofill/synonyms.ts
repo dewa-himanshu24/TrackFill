@@ -90,6 +90,7 @@ export const SYNONYMS: Readonly<Record<FillField, FieldSynonyms>> = {
       'total years of experience',
       'work experience',
       'how many years of experience',
+      'experience total',
     ],
     IN: ['total exp', 'experience yrs', 'relevant experience'],
   },
@@ -101,6 +102,7 @@ export const SYNONYMS: Readonly<Record<FillField, FieldSynonyms>> = {
       'present ctc',
       'current annual ctc',
       'current compensation',
+      'ctc current',
       'ctc',
     ],
   },
@@ -111,6 +113,7 @@ export const SYNONYMS: Readonly<Record<FillField, FieldSynonyms>> = {
       'expected annual ctc',
       'salary expectation',
       'expected compensation',
+      'ctc expected',
     ],
   },
   noticePeriod: {
@@ -120,6 +123,10 @@ export const SYNONYMS: Readonly<Record<FillField, FieldSynonyms>> = {
       'notice period days',
       'how soon can you join',
       'joining time',
+      'available to join',
+      'available to join in days',
+      'days to join',
+      'when can you join',
     ],
     US: ['notice period'],
   },
@@ -194,6 +201,8 @@ export const SYNONYMS: Readonly<Record<FillField, FieldSynonyms>> = {
  * manager, a relative), or a code, password or captcha. Such controls are never filled.
  */
 export const NOT_PROFILE = [
+  'middle name',
+  'currency',
   'country code',
   'dial code',
   'otp',

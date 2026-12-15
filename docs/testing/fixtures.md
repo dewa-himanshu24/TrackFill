@@ -52,16 +52,42 @@ Next to each page, `<case>.expected.json`:
 
 - `url` is the address the page was saved from; the test passes it to `parseJobPage`.
 - `result` is exactly what `parseJobPage` must return. Write the short fields (title, company, location, salary, experience, URL), `missing` and `stages` by hand from what the page shows, so the snapshot checks the parser rather than repeating it. Descriptions are too long to type: take the parser's output, then read it against the page (start, end, bullets, no button text such as "Show more").
-- `packages/parsers/src/fixtures.test.ts` runs every `.html` under `fixtures/` and compares.
+- `packages/parsers/src/fixtures.test.ts` runs every job page (`.html` not starting with `form-`) under `fixtures/` and compares.
+
+## Application forms
+
+Autofill is tested against forms saved the same way, as `fixtures/<site>/form-<case>.html` (`<site>` is the ATS or company: `greenhouse`, `lever`, `darwinbox`, `acme-careers`). Save the form **empty** if you can. If you saved it filled in, or signed in (Greenhouse then fills your name and locks your email), add `--clear-form` to the scrub: it empties every answer, including the chosen option of react-select dropdowns, which shows only as page text.
+
+```bash
+pnpm --filter @trackfill/parsers fixtures:scrub ../../fixtures/greenhouse/form-basic.html --clear-form \
+  --replace "Your Name=Test User" --replace "you@gmail.com=test.user@example.com" ...
+```
+
+Next to it, `form-<case>.expected.json` says which profile field each control gets, keyed by the control's `id` (or `name`), and how many controls count as fillable:
+
+```json
+{
+  "url": "https://job-boards.greenhouse.io/<board>/jobs/<id>",
+  "country": "IN",
+  "fillable": 11,
+  "fields": { "first_name": "firstName", "phone": "phone" }
+}
+```
+
+`packages/parsers/src/autofill/fixtures.test.ts` plans the fill with a complete made-up profile for that country and compares. Write `fields` from the form, not from the output: every question the profile can answer, and nothing else. Custom dropdowns (`role="combobox"`) and the site's search box are not counted.
 
 ## What is saved
 
-| Fixture               | Page                                      | Notes                                                                                     |
-| --------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `naukri/job-basic`    | `/job-listings-…`, salary "Not Disclosed" | JSON-LD gives most fields (with `"-"` placeholders); the header gives the rest            |
-| `instahyre/job-basic` | `/job-<id>-…/`, a closed job              | No apply button on a closed job, so none is watched for "Mark as applied"                 |
-| `wellfound/job-basic` | `/jobs/<id>-…`                            | Sidebar `<dt>`/`<dd>` for location and experience                                         |
-| `linkedin/job-basic`  | `/jobs/view/<id>/`                        | Generated class names: read by structure (company link, next paragraphs, "About the job") |
-| `cutshort/job-basic`  | The jobs list with one job expanded       | The job's own `/job/…` link becomes the saved URL                                         |
+| Fixture                 | Page                                                                                 | Notes                                                                                                                                                                                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `naukri/job-basic`      | `/job-listings-…`, salary "Not Disclosed"                                            | JSON-LD gives most fields (with `"-"` placeholders); the header gives the rest                                                                                                                                                                                       |
+| `instahyre/job-basic`   | `/job-<id>-…/`, a closed job                                                         | No apply button on a closed job, so none is watched for "Mark as applied"                                                                                                                                                                                            |
+| `wellfound/job-basic`   | `/jobs/<id>-…`                                                                       | Sidebar `<dt>`/`<dd>` for location and experience                                                                                                                                                                                                                    |
+| `linkedin/job-basic`    | `/jobs/view/<id>/`                                                                   | Generated class names: read by structure (company link, next paragraphs, "About the job")                                                                                                                                                                            |
+| `cutshort/job-basic`    | The jobs list with one job expanded                                                  | The job's own `/job/…` link becomes the saved URL                                                                                                                                                                                                                    |
+| `greenhouse/form-basic` | Greenhouse application form, saved signed in to MyGreenhouse and filled in (cleared) | Email locked when signed in; 11 react-select dropdowns (location, eligibility, sponsorship…) are left for the user. The page's state attribute (`data-page`) is removed by the scrubber; job id replaced with `1000000001`                                           |
+| `keka/form-basic`       | Keka careers application form (Pramana), saved empty                                 | Experience split into a years box and a months select (0–11): 4.5 years fills 4 and 6. Salaries sit beside currency boxes, so they get full rupees; "Middle Name" and the currency boxes are left alone. The page has no job URL in it, so `url` is the careers site |
+| `lever/form-basic`      | Lever apply page (`/apply`), saved empty                                             | Plain labelled inputs; "Current company" isn't in the profile. Location is a typeahead: the city is typed, not chosen                                                                                                                                                |
+| `zoho/form-basic`       | Zoho Recruit career site application, saved signed out                               | Labels sit beside the input's wrapper, not linked to it (read by the row-label rule); "CTC \| Current" with a "₹" beside the box gets rupees; ids are empty, so `fields` is keyed by `name`. Mobile has its own +91 code picker                                      |
 
-Wanted next: a Naukri page with a salary, an open Instahyre job (for its apply button), and a Cutshort `/job/…` page (the in-page button appears only there, and its layout may differ from the list).
+Wanted next for autofill (M3): a company's own career-page form (not hosted by an ATS). Wanted for parsers: a Naukri page with a salary, an open Instahyre job (for its apply button), and a Cutshort `/job/…` page (the in-page button appears only there, and its layout may differ from the list).

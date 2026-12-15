@@ -104,3 +104,28 @@ describe('fillValue', () => {
     expect(fillValue('gender', empty)).toMatchObject({ text: 'Decline to answer' });
   });
 });
+
+describe('amounts and split experience', () => {
+  it('writes rupees for salary, per-annum and ₹ questions', () => {
+    for (const question of [
+      'expected salary',
+      'current ctc fixed component per annum',
+      'ctc current ₹',
+    ]) {
+      expect(fillValue('currentCtc', profile, question)).toMatchObject({ unit: 'units' });
+    }
+    expect(fillValue('currentCtc', profile, 'expected salary lpa')).toMatchObject({
+      unit: 'lakhs',
+    });
+  });
+
+  it('answers a months box with the months left over', () => {
+    expect(fillValue('yearsOfExperience', profile, 'work experience months')).toMatchObject({
+      value: 6,
+      text: '6',
+    });
+    expect(fillValue('yearsOfExperience', profile, 'experience in years')).toMatchObject({
+      text: '4.5',
+    });
+  });
+});

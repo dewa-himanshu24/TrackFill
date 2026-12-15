@@ -3,7 +3,7 @@
 const NOISE = /\b(?:required|optional|mandatory|please|enter|your|select|choose)\b/gu;
 
 /**
- * Lower case, words only. `splitCamelCase` is for attribute values (`firstName` → "first name"),
+ * Lower case, words only, keeping "₹" (it says an amount is in rupees). `splitCamelCase` is for attribute values (`firstName` → "first name"),
  * not for labels, where it would split brand names such as "LinkedIn" and "GitHub".
  */
 export function normalizeLabel(
@@ -17,7 +17,7 @@ export function normalizeLabel(
     .toLowerCase()
     .replace(/['’]s\b/gu, '')
     .replace(/['’]/gu, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/[^\p{L}\p{N}₹]+/gu, ' ')
     .replace(NOISE, ' ')
     .replace(/\s+/gu, ' ')
     .trim();

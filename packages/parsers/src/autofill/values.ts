@@ -109,12 +109,17 @@ function choice(answers: readonly string[]): FillValue {
   return { kind: 'choice', answers, text: first.charAt(0).toUpperCase() + first.slice(1) };
 }
 
-/** CTC in lakhs unless the question asks for rupees ("Current CTC (INR)", "in ₹"). */
+/**
+ * CTC in lakhs, as "Expected CTC" usually means, unless the question asks for an amount: rupees
+ * ("Current CTC (INR)", a "₹" beside the box), "per annum", or "salary" (Keka's "Expected Salary"
+ * sits next to a currency box). A question that says lakhs or LPA always gets lakhs.
+ */
+const RUPEE_WORDING = /\b(?:inr|rupees|rs|per annum|annual|annum|salary)\b|₹/u;
+
 function ctc(money: Money | null, question: string): FillValue | null {
   if (money === null) return null;
   const lakhs = moneyToLakhs(money);
-  const inRupees =
-    !/\b(?:lakhs?|lacs?|lpa)\b/u.test(question) && /\b(?:inr|rupees|rs)\b|₹/u.test(question);
+  const inRupees = !/\b(?:lakhs?|lacs?|lpa)\b/u.test(question) && RUPEE_WORDING.test(question);
   return inRupees ? number(Math.round(lakhs * 100_000), 'units') : number(lakhs, 'lakhs');
 }
 
@@ -124,6 +129,27 @@ function notice(days: number | null, question: string): FillValue | null {
   return containsPhrase(question, 'months') || containsPhrase(question, 'month')
     ? { kind: 'number', value: days, unit: 'days', text: String(Math.round(days / 30)) }
     : number(days, 'days');
+}
+
+/**
+ * Years of experience, or the months left over when the question asks in months: forms that split
+ * experience into a years box and a months box (Keka) get 4 and 6 for 4.5 years, through
+ * `wholeYears` in the plan.
+ */
+function experience(years: number | null, question: string): FillValue | null {
+  if (years === null) return null;
+  if (!containsPhrase(question, 'months') && !containsPhrase(question, 'month')) {
+    return number(years, 'years');
+  }
+  const months = Math.round((years % 1) * 12);
+  return { kind: 'number', value: months, unit: 'units', text: String(months) };
+}
+
+/** The years box of a split years-and-months question: whole years only. */
+export function wholeYears(value: FillValue): FillValue {
+  if (value.kind !== 'number' || value.unit !== 'years') return value;
+  const years = Math.floor(value.value);
+  return { ...value, value: years, text: String(years) };
 }
 
 function nameParts(fullName: string | null): { first: string | null; last: string | null } {
@@ -146,7 +172,6 @@ function contactValue(field: FillField, profile: Profile): FillValue | null | un
     linkedinUrl: text(profile.linkedinUrl),
     githubUrl: text(profile.githubUrl),
     portfolioUrl: text(profile.portfolioUrl),
-    yearsOfExperience: number(profile.yearsOfExperience, 'years'),
     skills: text(list(profile.skills)),
     resume: profile.resume === null ? null : { kind: 'file' },
   };
@@ -185,6 +210,7 @@ function countryValue(field: FillField, profile: Profile, question: string): Fil
  * normalized label text, used where forms ask in different units.
  */
 export function fillValue(field: FillField, profile: Profile, question = ''): FillValue | null {
+  if (field === 'yearsOfExperience') return experience(profile.yearsOfExperience, question);
   const contact = contactValue(field, profile);
   return contact === undefined ? countryValue(field, profile, question) : contact;
 }
