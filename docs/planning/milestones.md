@@ -224,13 +224,14 @@ Decisions (ADRs 0014–0016):
 
 Tasks:
 
-- [ ] Shared contracts: profile (common, IN, US fields), money, self-identification answers, résumé metadata
-- [ ] API: `profiles` table and migration, encryption module and keyring env, object storage adapter (S3 + fake), profile service and routes (`GET/PUT /api/v1/profile`, résumé upload, signed URL, download, delete), redaction paths
-- [ ] Web: profile page with country-specific fields, money inputs (lakhs per annum, USD), résumé upload, "Decline to answer" defaults
-- [ ] Parsers: field descriptors, normalizer, synonyms dictionary (IN, US), scored matcher with threshold
-- [ ] Extension: filler (native setter + events, selects, radios, checkboxes, dates, files), highlight and report, "Fill this form" across frames, per-site button with registered content scripts, host permission for embedded ATS frames
-- [ ] Tests: encryption (round trip, wrong AAD, key rotation), profile service and routes, integration (encrypted columns hold no plain text, scoping), matcher per synonym, filler against form fixtures, Playwright fill on a local form page that never submits
-- [ ] Docs: `ux-flows.md`, autofill section of `extension.md`, schema, endpoints, environments, security (encryption), privacy inventory
+- [x] Shared contracts: profile (common, IN, US fields), money, self-identification answers, résumé metadata
+- [x] API: `profiles` table and migration, encryption module and keyring env, object storage adapter (S3 + fake), profile service and routes (`GET/PUT /api/v1/profile`, résumé upload, signed URL, download, delete), redaction paths
+- [x] Web: profile page with country-specific fields, money inputs (lakhs per annum, USD), résumé upload, "Decline to answer" defaults
+- [x] Parsers: field descriptors, normalizer, synonyms dictionary (IN, US), scored matcher with threshold
+- [x] Extension: filler (native setter + events, selects, radios, checkboxes, files; date inputs are recognised but the profile has no date answers yet), highlight and report, "Fill this form" across frames, per-site button with registered content scripts, host permission for embedded ATS frames
+- [x] Tests: encryption (round trip, wrong AAD, key rotation), profile service and routes, integration (encrypted columns hold no plain text, scoping), matcher per synonym, filler on hand-written forms, Playwright fill on a local form page that never submits
+- [ ] Tests: filler against your saved form fixtures (Greenhouse, Lever, an Indian ATS, a career page): waiting on the fixtures. M3's done-when ("Fill correctly completes my test forms") is met only after these pass
+- [x] Docs: `ux-flows.md`, autofill section of `extension.md`, schema, endpoints, environments, security (encryption), privacy inventory
 
 Form fixtures needed from you (you chose all four kinds): `fixtures/greenhouse/form-basic.html`, `fixtures/lever/form-basic.html`, one Indian ATS (`fixtures/darwinbox/form-basic.html`, `keka` or `zoho-recruit`), and one company career page (`fixtures/<company>/form-basic.html`). Save the empty form, with the page's own URL; I scrub them as in M2.
 
