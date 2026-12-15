@@ -58,6 +58,26 @@ export function reminderJobId(reminderId: string, dueAt: Date): string {
 }
 
 /**
+ * BullMQ options for a reminder's send job, used by the API and by the worker's sweep. Plain data,
+ * so this package needs no BullMQ import.
+ */
+export function reminderJobOptions(reminderId: string, dueAt: Date, now: Date) {
+  return {
+    jobId: reminderJobId(reminderId, dueAt),
+    delay: Math.max(0, dueAt.getTime() - now.getTime()),
+    attempts: REMINDER_RETRY.attempts,
+    backoff: { ...REMINDER_RETRY.backoff },
+    removeOnComplete: { age: 7 * 24 * 3600 },
+    removeOnFail: { age: 30 * 24 * 3600 },
+  };
+}
+
+/** The web app's link to a job: the board with its drawer open. */
+export function jobLink(webOrigin: string, jobId: string): string {
+  return `${webOrigin}/board?job=${encodeURIComponent(jobId)}`;
+}
+
+/**
  * Whether `zone` is an IANA time zone this runtime knows. Asks `Intl` to use it rather than
  * searching `Intl.supportedValuesOf`, which lists canonical names only (`Asia/Calcutta`, not
  * `Asia/Kolkata`).

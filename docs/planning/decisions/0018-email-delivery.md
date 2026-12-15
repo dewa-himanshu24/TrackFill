@@ -19,7 +19,8 @@ PROMPT.md §2 picks Resend, behind an interface so SES can replace it. §0.1 for
   - At most 20 reminder emails per user per day (counted from `reminders.email_sent_at`).
   - A user setting, "Email me reminders" (`users.reminder_emails`, on by default), on the Profile page.
   - When any of these blocks an email, the reminder still fires and the Chrome notification still shows; the skip is logged with its reason and counted.
-- **Retries**: up to 6 attempts with exponential backoff and jitter (30 seconds to about 30 minutes). Errors that can't succeed on retry (a rejected address, a 4xx other than 429) fail at once. After the last attempt the reminder is `failed`, logged with its id (never the address) and counted for alerting.
+- **Retries**: up to 6 attempts with exponential backoff and 20 % jitter (30 seconds, then 1, 2, 4 and 8 minutes). A rejected message (4xx other than 429) is not retried.
+- **An undeliverable email never stops the reminder**: when the provider rejects the message, or is still failing on the last attempt, the reminder is marked `sent` with no `email_sent_at`, logged with its id (never the address) as `reminder_email_failed`, and the Chrome notification still shows. `failed` is kept for errors outside email (the database unreachable on the last attempt). Changed while building (2026-12-15): the first draft marked these reminders `failed`, which would also have hidden the Chrome notification.
 - **Privacy**: email addresses are never logged; `REDACTED_LOG_PATHS` gains the message fields. Resend is added to the subprocessor list in `docs/privacy.md`.
 
 ## Alternatives

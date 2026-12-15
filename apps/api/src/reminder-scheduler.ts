@@ -5,8 +5,8 @@
 import {
   QUEUES,
   REMINDER_JOBS,
-  REMINDER_RETRY,
   reminderJobId,
+  reminderJobOptions,
   type SendReminderData,
 } from '@trackfill/shared';
 import { Queue } from 'bullmq';
@@ -38,14 +38,7 @@ export function createBullReminderScheduler(redisUrl: string, clock: Clock): Bul
       await queue.add(
         REMINDER_JOBS.send,
         { reminderId: reminder.id },
-        {
-          jobId: reminderJobId(reminder.id, reminder.dueAt),
-          delay: Math.max(0, reminder.dueAt.getTime() - clock.now().getTime()),
-          attempts: REMINDER_RETRY.attempts,
-          backoff: { ...REMINDER_RETRY.backoff },
-          removeOnComplete: { age: 7 * 24 * 3600 },
-          removeOnFail: { age: 30 * 24 * 3600 },
-        },
+        reminderJobOptions(reminder.id, reminder.dueAt, clock.now()),
       );
     },
     async unschedule(reminder) {

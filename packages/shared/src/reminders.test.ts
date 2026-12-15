@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   canTransitionReminder,
+  jobLink,
+  reminderJobOptions,
   isValidTimeZone,
   reminderJobId,
   setReminderInputSchema,
@@ -78,5 +80,22 @@ describe('reminderJobId', () => {
     const second = reminderJobId(id, new Date('2027-01-16T03:30:00Z'));
     expect(first).not.toBe(second);
     expect(first).not.toContain(':');
+  });
+});
+
+describe('reminderJobOptions', () => {
+  it('delays the job until the due time and never negatively', () => {
+    const id = '0190c3a0-0000-7000-8000-000000000001';
+    const due = new Date('2027-01-15T03:30:00Z');
+    expect(reminderJobOptions(id, due, new Date('2027-01-15T03:00:00Z'))).toMatchObject({
+      jobId: reminderJobId(id, due),
+      delay: 30 * 60 * 1000,
+      attempts: 6,
+    });
+    expect(reminderJobOptions(id, due, new Date('2027-01-16T00:00:00Z')).delay).toBe(0);
+  });
+
+  it('links to the job on the board', () => {
+    expect(jobLink('http://localhost:5173', 'abc')).toBe('http://localhost:5173/board?job=abc');
   });
 });

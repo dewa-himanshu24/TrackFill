@@ -56,6 +56,7 @@ export { REDACTED_LOG_PATHS } from './logging.ts';
 export {
   canTransitionReminder,
   isValidTimeZone,
+  jobLink,
   QUEUES,
   REMINDER_HOUR,
   REMINDER_JOBS,
@@ -63,6 +64,7 @@ export {
   REMINDER_RETRY,
   REMINDER_STATUSES,
   reminderJobId,
+  reminderJobOptions,
   reminderNotificationListSchema,
   reminderNotificationSchema,
   reminderSchema,
