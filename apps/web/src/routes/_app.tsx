@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router';
 
+import { useDetectTimeZone } from '../features/account/useDetectTimeZone.ts';
 import { meQuery } from '../features/auth/queries.ts';
 import { messages } from '../i18n/messages.ts';
 import { useApi } from '../lib/api-context.ts';
@@ -29,6 +30,7 @@ function AppLayout() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const me = useQuery(meQuery(api));
+  useDetectTimeZone(me.data);
 
   async function signOut() {
     await api.signOut();

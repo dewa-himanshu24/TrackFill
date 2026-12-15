@@ -12,8 +12,11 @@ import {
   type MoveJobInput,
   type ProfileInput,
   profileSchema,
+  reminderSchema,
   resumeLinkSchema,
+  type SetReminderInput,
   type UpdateJobInput,
+  type UpdateMeInput,
 } from '@trackfill/shared';
 import { z } from 'zod';
 
@@ -35,6 +38,22 @@ function toQueryString(params: Record<string, string | number | undefined>): str
 }
 
 /** The autofill profile and résumé (M3). */
+/** Reminders (ADR 0017) and the account settings they depend on. */
+function reminderEndpoints(client: ApiClient) {
+  return {
+    setReminder: (jobId: string, input: SetReminderInput) =>
+      client.request(`/api/v1/jobs/${jobId}/reminder`, {
+        method: 'PUT',
+        body: input,
+        schema: reminderSchema,
+      }),
+    clearReminder: (jobId: string) =>
+      client.request(`/api/v1/jobs/${jobId}/reminder`, { method: 'DELETE' }),
+    updateMe: (input: UpdateMeInput) =>
+      client.request('/api/v1/me', { method: 'PATCH', body: input, schema: currentUserSchema }),
+  };
+}
+
 function profileEndpoints(client: ApiClient) {
   return {
     profile: (signal?: AbortSignal) =>
@@ -115,6 +134,7 @@ export function createApi(client: ApiClient) {
     deleteJob: (id: string) => client.request(`/api/v1/jobs/${id}`, { method: 'DELETE' }),
 
     ...profileEndpoints(client),
+    ...reminderEndpoints(client),
   };
 }
 

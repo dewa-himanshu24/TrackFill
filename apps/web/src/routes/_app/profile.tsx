@@ -5,6 +5,8 @@ import { type SyntheticEvent, useState } from 'react';
 
 import { Button } from '../../components/Button.tsx';
 import { ErrorState, LoadingState } from '../../components/states.tsx';
+import { AccountCard } from '../../features/account/AccountCard.tsx';
+import { meQuery } from '../../features/auth/queries.ts';
 import { useToasts } from '../../components/toast-context.ts';
 import type { FieldName } from '../../features/profile/fields.tsx';
 import {
@@ -30,6 +32,7 @@ export const Route = createFileRoute('/_app/profile')({ component: ProfilePage }
 function ProfilePage() {
   const api = useApi();
   const profile = useQuery(profileQuery(api));
+  const me = useQuery(meQuery(api));
   return (
     <main className="mx-auto w-full max-w-3xl overflow-y-auto p-6">
       <h1 className="text-2xl font-semibold">{messages.profile.title}</h1>
@@ -40,6 +43,11 @@ function ProfilePage() {
         <ErrorState onRetry={() => void profile.refetch()} />
       ) : (
         <ProfileEditor key={profile.data.updatedAt ?? 'new'} profile={profile.data} />
+      )}
+      {me.data === undefined ? null : (
+        <div className="mt-6">
+          <AccountCard user={me.data} />
+        </div>
       )}
     </main>
   );

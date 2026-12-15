@@ -4,6 +4,7 @@
  * (shared zod schemas) but none of its storage rules beyond what the UI needs.
  */
 import {
+  type CurrentUser,
   emptyProfile,
   type Job,
   type JobEvent,
@@ -17,6 +18,8 @@ export interface FakeServer {
   readonly fetch: typeof fetch;
   readonly jobs: Job[];
   profile: Profile;
+  /** The signed-in user, as GET /api/v1/me returns it. */
+  me: CurrentUser;
   readonly requests: string[];
   signedIn: boolean;
   /** Paths (method + path prefix, e.g. "POST /api/v1/jobs/") that answer with this status. */
@@ -75,7 +78,7 @@ const ME = {
   timezoneSet: true,
   reminderEmails: true,
   plan: 'free',
-};
+} as CurrentUser;
 
 type Handler = (
   server: FakeServer,
@@ -110,7 +113,7 @@ const routes: [string, RegExp, Handler][] = [
     /^\/api\/v1\/test\/sign-in$/u,
     (server) => {
       server.signedIn = true;
-      return json(200, ME);
+      return json(200, server.me);
     },
   ],
   [
@@ -121,7 +124,7 @@ const routes: [string, RegExp, Handler][] = [
       return json(200, { success: true });
     },
   ],
-  ['GET', /^\/api\/v1\/me$/u, () => json(200, ME)],
+  ['GET', /^\/api\/v1\/me$/u, (server) => json(200, server.me)],
   [
     'GET',
     /^\/api\/v1\/jobs$/u,
@@ -250,6 +253,59 @@ routes.push(
   ],
 );
 
+routes.push(
+  [
+    'PUT',
+    /^\/api\/v1\/jobs\/([^/]+)\/reminder$/u,
+    (server, match, body) => {
+      const job = findJob(server, match[1]);
+      if (job === undefined) return problem(404, 'Not found');
+      const input = body as { dueDate: string; note?: string | null };
+      job.reminder = {
+        id: `0190a000-0000-7000-a000-${String((counter += 1)).padStart(12, '0')}`,
+        jobId: job.id,
+        dueDate: input.dueDate,
+        timeZone: server.me.timezone,
+        dueAt: `${input.dueDate}T03:30:00.000Z`,
+        note: input.note ?? null,
+        status: 'pending',
+        sentAt: null,
+      };
+      return json(200, job.reminder);
+    },
+  ],
+  [
+    'DELETE',
+    /^\/api\/v1\/jobs\/([^/]+)\/reminder$/u,
+    (server, match) => {
+      const job = findJob(server, match[1]);
+      if (job === undefined) return problem(404, 'Not found');
+      job.reminder = null;
+      return new Response(null, { status: 204 });
+    },
+  ],
+  [
+    'PATCH',
+    /^\/api\/v1\/me$/u,
+    (server, _match, body) => {
+      const input = body as {
+        timezone?: string;
+        timezoneSource?: string;
+        reminderEmails?: boolean;
+      };
+      const zoneApplies =
+        input.timezone !== undefined &&
+        (input.timezoneSource !== 'browser' || !server.me.timezoneSet);
+      server.me = {
+        ...server.me,
+        ...(zoneApplies ? { timezone: input.timezone, timezoneSet: true } : {}),
+        ...(input.reminderEmails === undefined ? {} : { reminderEmails: input.reminderEmails }),
+      };
+      return json(200, server.me);
+    },
+  ],
+);
+
 const PUBLIC = new Set(['/api/v1/auth/providers', '/api/v1/test/sign-in']);
 
 /** The one-time code the fake server hands out for connecting the extension. */
@@ -274,11 +330,12 @@ function handle(
 }
 
 export function createFakeServer(
-  options: { jobs?: Job[]; signedIn?: boolean; profile?: Profile } = {},
+  options: { jobs?: Job[]; signedIn?: boolean; profile?: Profile; me?: Partial<CurrentUser> } = {},
 ): FakeServer {
   const server: FakeServer = {
     jobs: options.jobs ?? [],
     profile: options.profile ?? emptyProfile('IN'),
+    me: { ...ME, ...options.me },
     requests: [],
     signedIn: options.signedIn ?? true,
     failures: new Map(),

@@ -5,7 +5,13 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-import type { CreateJobInput, Job, UpdateJobInput } from '@trackfill/shared';
+import type {
+  CreateJobInput,
+  Job,
+  Reminder,
+  SetReminderInput,
+  UpdateJobInput,
+} from '@trackfill/shared';
 
 import type { JobListFilters } from '../../lib/api.ts';
 import { useApi } from '../../lib/api-context.ts';
@@ -161,6 +167,45 @@ export function useCreateJob() {
     mutationFn: (input: Partial<CreateJobInput>) => api.createJob(input, crypto.randomUUID()),
     onSuccess: ({ job }) => {
       queryClient.setQueryData(jobKeys.detail(job.id), job);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: jobKeys.all }),
+  });
+}
+
+/** Puts a job's new reminder (or none) into the board and detail caches. */
+function patchReminder(queryClient: QueryClient, id: string, reminder: Reminder | null): void {
+  queryClient.setQueryData<Job[]>(jobKeys.board, (jobs) =>
+    jobs?.map((item) => (item.id === id ? { ...item, reminder } : item)),
+  );
+  queryClient.setQueryData<Job>(jobKeys.detail(id), (job) =>
+    job === undefined ? job : { ...job, reminder },
+  );
+}
+
+export function useSetReminder(id: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SetReminderInput) => api.setReminder(id, input),
+    onSuccess: (reminder) => {
+      patchReminder(queryClient, id, reminder);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: jobKeys.all }),
+  });
+}
+
+export function useClearReminder(id: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.clearReminder(id),
+    async onMutate() {
+      const saved = await snapshot(queryClient, id);
+      patchReminder(queryClient, id, null);
+      return saved;
+    },
+    onError: (_error, _input, saved) => {
+      restore(queryClient, id, saved);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: jobKeys.all }),
   });
