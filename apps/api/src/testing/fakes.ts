@@ -30,6 +30,10 @@ import {
   type ExtensionAuthService,
 } from '../services/extension-auth-service.ts';
 import { createJobsService, type JobsService } from '../services/jobs-service.ts';
+import type { ReminderRow } from '../repositories/reminders-repository.ts';
+import { createRemindersService, type RemindersService } from '../services/reminders-service.ts';
+import { type AccountService, createAccountService } from '../services/account-service.ts';
+import { type FakeReminders, fakeReminders } from './fake-reminders.ts';
 
 export const silentLogger = createLogger({ level: 'silent', service: 'api-test' });
 
@@ -98,6 +102,7 @@ function afterCursor(filter: ListJobsFilter, row: JobRow): boolean {
 interface FakeJobsStore {
   readonly jobs: Map<string, JobRow>;
   readonly events: JobEventRow[];
+  readonly reminders: Map<string, ReminderRow>;
   readonly unitOfWork: JobsUnitOfWork;
 }
 
@@ -152,9 +157,19 @@ function byCompanyWord(rows: Iterable<JobRow>, userId: UserId, word: string, lim
     .slice(0, limit);
 }
 
+function activeOf(rows: Iterable<ReminderRow>, userId: UserId, jobIds: readonly string[]) {
+  return [...rows].filter(
+    (row) =>
+      row.userId === userId &&
+      jobIds.includes(row.jobId) &&
+      (row.status === 'pending' || row.status === 'sending'),
+  );
+}
+
 function fakeJobsStore(): FakeJobsStore {
   const jobs = new Map<string, JobRow>();
   const events: JobEventRow[] = [];
+  const reminders = new Map<string, ReminderRow>();
   const owned = (userId: UserId, id: string) => {
     const row = jobs.get(id);
     return row?.userId === userId ? row : undefined;
@@ -206,9 +221,10 @@ function fakeJobsStore(): FakeJobsStore {
             (a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id),
           ),
       ),
+    activeReminders: (userId, jobIds) => done(activeOf(reminders.values(), userId, jobIds)),
   };
 
-  return { jobs, events, unitOfWork: (work) => work(repository) };
+  return { jobs, events, reminders, unitOfWork: (work) => work(repository) };
 }
 
 function fakeIdempotencyStore(): IdempotencyStore & { entries: Map<string, string> } {
@@ -245,7 +261,47 @@ const fakeAuth: AuthPort = {
 };
 
 export function fakeUsers(rows: UserRow[] = []): UsersRepository {
-  return { findById: (id) => done(rows.find((row) => row.id === id)) };
+  return {
+    findById: (id) => done(rows.find((row) => row.id === id)),
+    updateSettings(id, patch) {
+      const index = rows.findIndex((row) => row.id === id);
+      const row = rows[index];
+      if (row === undefined) return done(undefined);
+      const updated = { ...row, ...patch };
+      rows[index] = updated;
+      return done(updated);
+    },
+  };
+}
+
+/** The account service over in-memory users; time zone changes move no reminders. */
+export function fakeAccount(rows: UserRow[] = []): AccountService {
+  return createAccountService({
+    users: fakeUsers(rows),
+    reminders: { changeTimeZone: () => done(undefined) },
+    clock: { now: () => new Date() },
+  });
+}
+
+/** A complete users row for tests. */
+export function userRow(id: UserId, values: Partial<UserRow> = {}): UserRow {
+  const now = new Date('2026-12-01T00:00:00.000Z');
+  return {
+    id,
+    name: 'Asha Rao',
+    email: 'asha@example.com',
+    emailVerified: true,
+    image: null,
+    country: 'IN',
+    timezone: 'Asia/Kolkata',
+    timezoneSetAt: null,
+    reminderEmails: true,
+    plan: 'free',
+    deletedAt: null,
+    createdAt: now,
+    updatedAt: now,
+    ...values,
+  };
 }
 
 interface FakeExtensionTokens {
@@ -400,6 +456,8 @@ export interface TestHarness {
   readonly profiles: FakeProfiles;
   readonly storage: ReturnType<typeof createMemoryStorage>;
   readonly profile: ProfileService;
+  readonly reminders: FakeReminders;
+  readonly reminderService: RemindersService;
 }
 
 export function createHarness(): TestHarness {
@@ -430,7 +488,17 @@ export function createHarness(): TestHarness {
     clock,
     generateId: sequentialIds(),
   });
+  const reminders = fakeReminders(store.jobs, store.reminders);
+  const reminderService = createRemindersService({
+    unitOfWork: reminders.unitOfWork,
+    scheduler: reminders.scheduler,
+    clock,
+    generateId: sequentialIds(),
+    logger: silentLogger,
+  });
   return {
+    reminders,
+    reminderService,
     store,
     idempotency,
     clock,
@@ -454,7 +522,8 @@ export function fakeAppDependencies(overrides: Partial<AppDependencies> = {}): A
     jobs: harness.jobs,
     profile: harness.profile,
     extensionAuth: harness.extensionAuth,
-    users: fakeUsers(),
+    account: fakeAccount(),
+    reminders: harness.reminderService,
     ...overrides,
   };
 }

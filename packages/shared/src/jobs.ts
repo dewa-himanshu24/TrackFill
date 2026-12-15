@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { jobEventIdSchema, jobIdSchema } from './ids.ts';
 import { pageQuerySchema, pageSchema } from './pagination.ts';
+import { reminderSchema } from './reminders.ts';
 import { JOB_STAGES } from './stages.ts';
 
 export const jobStageSchema = z.enum(JOB_STAGES);
@@ -58,6 +59,8 @@ export const jobSchema = z.object({
   archivedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+  /** The job's pending reminder, if any (ADR 0017). */
+  reminder: reminderSchema.nullable(),
 });
 export type Job = z.infer<typeof jobSchema>;
 
@@ -164,6 +167,12 @@ export const jobEventSchema = z.discriminatedUnion('type', [
     id: jobEventIdSchema,
     type: z.literal('edited'),
     payload: z.object({ fields: z.array(z.string()) }),
+    createdAt: z.iso.datetime(),
+  }),
+  z.object({
+    id: jobEventIdSchema,
+    type: z.literal('reminder-sent'),
+    payload: z.object({ dueDate: z.iso.date(), emailed: z.boolean() }),
     createdAt: z.iso.datetime(),
   }),
 ]);

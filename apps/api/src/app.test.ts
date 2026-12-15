@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { buildApp } from './app.ts';
 import type { AppDependencies } from './app.ts';
-import { fakeAppDependencies, fakeUsers, userId } from './testing/fakes.ts';
+import { fakeAccount, fakeAppDependencies, userId, userRow } from './testing/fakes.ts';
 
 const ORIGIN = 'http://localhost:5173';
 const alice = userId(1);
@@ -92,7 +92,10 @@ describe('errors', () => {
 
   it('hides internal errors', async () => {
     const server = await start({
-      users: { findById: () => Promise.reject(new Error('secret connection string')) },
+      account: {
+        ...fakeAccount(),
+        get: () => Promise.reject(new Error('secret connection string')),
+      },
     });
     const response = await server.inject({ method: 'GET', url: '/api/v1/me', headers: signedIn });
     expect(response.statusCode).toBe(500);
@@ -219,24 +222,7 @@ describe('routes', () => {
   });
 
   it('returns the current user', async () => {
-    const now = new Date();
-    const server = await start({
-      users: fakeUsers([
-        {
-          id: alice,
-          name: 'Asha Rao',
-          email: 'asha@example.com',
-          emailVerified: true,
-          image: null,
-          country: 'IN',
-          timezone: 'Asia/Kolkata',
-          plan: 'free',
-          deletedAt: null,
-          createdAt: now,
-          updatedAt: now,
-        },
-      ]),
-    });
+    const server = await start({ account: fakeAccount([userRow(alice)]) });
     const response = await server.inject({ method: 'GET', url: '/api/v1/me', headers: signedIn });
     expect(response.json()).toEqual({
       id: alice,
@@ -245,8 +231,33 @@ describe('routes', () => {
       image: null,
       country: 'IN',
       timezone: 'Asia/Kolkata',
+      timezoneSet: false,
+      reminderEmails: true,
       plan: 'free',
     });
+  });
+
+  it('saves the time zone and the reminder email setting', async () => {
+    const server = await start({ account: fakeAccount([userRow(alice)]) });
+    const response = await server.inject({
+      method: 'PATCH',
+      url: '/api/v1/me',
+      headers: signedIn,
+      payload: { timezone: 'America/New_York', reminderEmails: false },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      timezone: 'America/New_York',
+      timezoneSet: true,
+      reminderEmails: false,
+    });
+    const invalid = await server.inject({
+      method: 'PATCH',
+      url: '/api/v1/me',
+      headers: signedIn,
+      payload: { timezone: 'Mars/Olympus' },
+    });
+    expect(invalid.statusCode).toBe(400);
   });
 
   it('publishes an OpenAPI document with the job routes', async () => {
@@ -284,7 +295,7 @@ describe('extension', () => {
   }
 
   it('lets the extension use the API with its bearer token, from its own origin', async () => {
-    const server = await start({ users: fakeUsers() });
+    const server = await start({ account: fakeAccount() });
     const { accessToken } = await connectExtension(server);
     const headers = {
       authorization: `Bearer ${accessToken}`,

@@ -112,6 +112,8 @@ export const messages = {
       created: (stage: string) => `Saved in ${stage}`,
       stageChanged: (from: string, to: string) => `Moved from ${from} to ${to}`,
       edited: (fields: string) => `Edited ${fields}`,
+      reminderSent: (emailed: boolean) =>
+        emailed ? 'Reminder sent by email' : 'Reminder fired (no email sent)',
     },
     notFound: 'This job no longer exists.',
     openPosting: 'Open posting',

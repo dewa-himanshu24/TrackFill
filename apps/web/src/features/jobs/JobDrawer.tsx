@@ -40,6 +40,8 @@ function describeEvent(event: JobEvent): string {
           .join(', ')
           .toLowerCase(),
       );
+    case 'reminder-sent':
+      return messages.job.events.reminderSent(event.payload.emailed);
   }
 }
 

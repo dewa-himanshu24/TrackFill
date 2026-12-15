@@ -16,13 +16,17 @@ import { createEventBus } from './events.ts';
 import { createRedisExtensionCodeStore } from './extension-codes.ts';
 import { createRedisIdempotencyStore } from './idempotency.ts';
 import { generateId } from './ids.ts';
+import { createBullReminderScheduler } from './reminder-scheduler.ts';
 import { createExtensionTokensRepository } from './repositories/extension-tokens-repository.ts';
 import { createJobsUnitOfWork } from './repositories/jobs-repository.ts';
 import { createProfilesRepository } from './repositories/profiles-repository.ts';
+import { createRemindersUnitOfWork } from './repositories/reminders-repository.ts';
 import { createUsersRepository } from './repositories/users-repository.ts';
+import { createAccountService } from './services/account-service.ts';
 import { createExtensionAuthService } from './services/extension-auth-service.ts';
 import { createJobsService } from './services/jobs-service.ts';
 import { createProfileService } from './services/profile-service.ts';
+import { createRemindersService } from './services/reminders-service.ts';
 import {
   createMemoryStorage,
   createS3Storage,
@@ -56,6 +60,38 @@ function createProfile(env: ApiEnv, db: Database, logger: FastifyBaseLogger) {
   });
 }
 
+function createAuthParts(env: ApiEnv, db: Database) {
+  return createAuth({
+    db,
+    secret: env.BETTER_AUTH_SECRET,
+    webOrigin: env.WEB_ORIGIN,
+    google:
+      env.GOOGLE_CLIENT_ID === undefined || env.GOOGLE_CLIENT_SECRET === undefined
+        ? undefined
+        : { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
+    testAuth: env.TEST_AUTH,
+    generateId,
+  });
+}
+
+/** Reminders (ADR 0017) and the account settings that reschedule them. */
+function createReminderParts(env: ApiEnv, db: Database, logger: FastifyBaseLogger) {
+  const scheduler = createBullReminderScheduler(env.REDIS_URL, systemClock);
+  const reminders = createRemindersService({
+    unitOfWork: createRemindersUnitOfWork(db),
+    scheduler,
+    clock: systemClock,
+    generateId,
+    logger,
+  });
+  const account = createAccountService({
+    users: createUsersRepository(db),
+    reminders,
+    clock: systemClock,
+  });
+  return { scheduler, reminders, account };
+}
+
 export function createContainer(env: ApiEnv, logger: FastifyBaseLogger): Container {
   const database = createDatabase(env.DATABASE_URL);
   // Commands wait for the connection (offline queue) but give up after two retries.
@@ -69,17 +105,9 @@ export function createContainer(env: ApiEnv, logger: FastifyBaseLogger): Contain
     logger.info({ jobId: event.jobId, from: event.from, to: event.to }, 'job stage changed');
   });
 
-  const { auth, testAuth } = createAuth({
-    db: database.db,
-    secret: env.BETTER_AUTH_SECRET,
-    webOrigin: env.WEB_ORIGIN,
-    google:
-      env.GOOGLE_CLIENT_ID === undefined || env.GOOGLE_CLIENT_SECRET === undefined
-        ? undefined
-        : { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
-    testAuth: env.TEST_AUTH,
-    generateId,
-  });
+  const { auth, testAuth } = createAuthParts(env, database.db);
+
+  const { scheduler, reminders, account } = createReminderParts(env, database.db, logger);
 
   const jobs = createJobsService({
     unitOfWork: createJobsUnitOfWork(database.db),
@@ -106,7 +134,8 @@ export function createContainer(env: ApiEnv, logger: FastifyBaseLogger): Contain
       testAuth,
       jobs,
       profile: createProfile(env, database.db, logger),
-      users: createUsersRepository(database.db),
+      account,
+      reminders,
       extensionAuth: createExtensionAuthService({
         repository: createExtensionTokensRepository(database.db),
         codes: createRedisExtensionCodeStore(redis),
@@ -116,6 +145,7 @@ export function createContainer(env: ApiEnv, logger: FastifyBaseLogger): Contain
     },
     async close() {
       await events.settle();
+      await scheduler.close();
       await database.close();
       redis.disconnect();
     },

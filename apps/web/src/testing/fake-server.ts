@@ -47,6 +47,7 @@ export function fakeJob(overrides: Partial<Job> = {}): Job {
     archivedAt: null,
     createdAt: NOW,
     updatedAt: NOW,
+    reminder: null,
     ...overrides,
   } as Job;
 }
@@ -71,6 +72,8 @@ const ME = {
   image: null,
   country: 'IN',
   timezone: 'Asia/Kolkata',
+  timezoneSet: true,
+  reminderEmails: true,
   plan: 'free',
 };
 
