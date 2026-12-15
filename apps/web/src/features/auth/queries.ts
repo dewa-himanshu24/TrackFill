@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { UpdateMeInput } from '@trackfill/shared';
+import type { CurrentUser, UpdateMeInput } from '@trackfill/shared';
 
 import { useApi } from '../../lib/api-context.ts';
 import type { Api } from '../../lib/api.ts';
@@ -31,9 +31,13 @@ export function useUpdateMe() {
   return useMutation({
     mutationFn: (input: UpdateMeInput) => api.updateMe(input),
     onSuccess: async (user) => {
+      const before = queryClient.getQueryData<CurrentUser>(authKeys.me);
       queryClient.setQueryData(authKeys.me, user);
-      // Pending reminders moved to the new zone.
-      await queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      // Pending reminders moved to the new zone. Refetch only then: a refetch re-renders the
+      // board, which would interrupt a drag in progress.
+      if (before !== undefined && before.timezone !== user.timezone) {
+        await queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      }
     },
   });
 }

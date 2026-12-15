@@ -19,6 +19,7 @@ export function registerReminderNotifications(
           ...options,
         });
       },
+      // A failed check changes nothing on the server; the next alarm (15 minutes) tries again.
     }).catch(() => undefined);
 
   browser.notifications.onClicked.addListener((id) => {
