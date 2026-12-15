@@ -10,6 +10,9 @@ import {
   jobSchema,
   type ListJobsQuery,
   type MoveJobInput,
+  type ProfileInput,
+  profileSchema,
+  resumeLinkSchema,
   type UpdateJobInput,
 } from '@trackfill/shared';
 import { z } from 'zod';
@@ -29,6 +32,25 @@ function toQueryString(params: Record<string, string | number | undefined>): str
     if (value !== undefined && value !== '') search.set(key, String(value));
   }
   return search.toString();
+}
+
+/** The autofill profile and résumé (M3). */
+function profileEndpoints(client: ApiClient) {
+  return {
+    profile: (signal?: AbortSignal) =>
+      client.request('/api/v1/profile', { schema: profileSchema, signal }),
+    saveProfile: (input: ProfileInput) =>
+      client.request('/api/v1/profile', { method: 'PUT', body: input, schema: profileSchema }),
+    uploadResume: (file: File) =>
+      client.request('/api/v1/profile/resume', {
+        method: 'PUT',
+        rawBody: { data: file, contentType: 'application/pdf' },
+        headers: { 'x-file-name': encodeURIComponent(file.name) },
+        schema: profileSchema,
+      }),
+    resumeLink: () => client.request('/api/v1/profile/resume', { schema: resumeLinkSchema }),
+    deleteResume: () => client.request('/api/v1/profile/resume', { method: 'DELETE' }),
+  };
 }
 
 export function createApi(client: ApiClient) {
@@ -91,6 +113,8 @@ export function createApi(client: ApiClient) {
     moveJob: (id: string, input: { stage: MoveJobInput['stage']; afterId: string | null }) =>
       client.request(`/api/v1/jobs/${id}/move`, { method: 'POST', body: input, schema: jobSchema }),
     deleteJob: (id: string) => client.request(`/api/v1/jobs/${id}`, { method: 'DELETE' }),
+
+    ...profileEndpoints(client),
   };
 }
 

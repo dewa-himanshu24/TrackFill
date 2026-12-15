@@ -36,8 +36,10 @@ const RETRYABLE_STATUS = new Set([502, 503, 504]);
 const MAX_READ_ATTEMPTS = 3;
 
 interface RequestOptions<T> {
-  readonly method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly body?: unknown;
+  /** A non-JSON body, such as a PDF upload; sent as is with its own content type. */
+  readonly rawBody?: { readonly data: Blob; readonly contentType: string };
   readonly headers?: Readonly<Record<string, string>>;
   readonly schema?: z.ZodType<T>;
   readonly signal?: AbortSignal | undefined;
@@ -61,6 +63,16 @@ async function toProblem(response: Response): Promise<Problem> {
   };
 }
 
+function bodyHeaders(options: RequestOptions<unknown>): Record<string, string> {
+  if (options.rawBody !== undefined) return { 'content-type': options.rawBody.contentType };
+  return options.body === undefined ? {} : { 'content-type': 'application/json' };
+}
+
+function bodyInit(options: RequestOptions<unknown>): { body?: BodyInit } {
+  if (options.rawBody !== undefined) return { body: options.rawBody.data };
+  return options.body === undefined ? {} : { body: JSON.stringify(options.body) };
+}
+
 type Outcome<T> = { value: T } | { retry: boolean; error: Error };
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -70,17 +82,12 @@ export function createApiClient(
   retryDelayMs = 300,
 ): ApiClient {
   async function send(path: string, options: RequestOptions<unknown>): Promise<Response> {
-    const hasBody = options.body !== undefined;
     try {
       return await fetchImpl(path, {
         method: options.method ?? 'GET',
         credentials: 'same-origin',
-        headers: {
-          accept: 'application/json',
-          ...(hasBody ? { 'content-type': 'application/json' } : {}),
-          ...options.headers,
-        },
-        ...(hasBody ? { body: JSON.stringify(options.body) } : {}),
+        headers: { accept: 'application/json', ...bodyHeaders(options), ...options.headers },
+        ...bodyInit(options),
         ...(options.signal === undefined ? {} : { signal: options.signal }),
       });
     } catch (error) {

@@ -112,4 +112,16 @@ describe('api client', () => {
     );
     await expect(aborting.request('/a')).rejects.toMatchObject({ name: 'AbortError' });
   });
+
+  it('sends a raw body with its own content type', async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    const file = new Blob(['%PDF-1.7'], { type: 'application/pdf' });
+    await createApiClient(fetchImpl, 0).request('/upload', {
+      method: 'PUT',
+      rawBody: { data: file, contentType: 'application/pdf' },
+    });
+    const init = fetchImpl.mock.calls[0]?.[1];
+    expect(init?.body).toBe(file);
+    expect(init?.headers).toMatchObject({ 'content-type': 'application/pdf' });
+  });
 });

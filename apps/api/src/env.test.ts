@@ -1,7 +1,9 @@
 import { EnvValidationError } from '@trackfill/shared';
 import { describe, expect, it } from 'vitest';
 
-import { loadApiEnv, LOCAL_AUTH_SECRET } from './env.ts';
+import { randomBytes } from 'node:crypto';
+
+import { loadApiEnv, LOCAL_AUTH_SECRET, LOCAL_PROFILE_KEYS, LOCAL_STORAGE } from './env.ts';
 
 const valid = {
   WEB_ORIGIN: 'http://localhost:5173',
@@ -42,5 +44,44 @@ describe('loadApiEnv', () => {
 
   it('refuses the local placeholder secret in production', () => {
     expect(() => loadApiEnv({ ...valid, NODE_ENV: 'production' })).toThrow(EnvValidationError);
+  });
+
+  it('uses the local encryption key and RustFS outside production', () => {
+    const env = loadApiEnv(valid);
+    expect(env.PROFILE_ENCRYPTION_KEYS).toBe(LOCAL_PROFILE_KEYS);
+    expect(env.storage).toEqual(LOCAL_STORAGE);
+    expect(env.STORAGE_DRIVER).toBe('s3');
+  });
+
+  it('checks profile encryption keys, and needs real ones in production', () => {
+    expect(() => loadApiEnv({ ...valid, PROFILE_ENCRYPTION_KEYS: '1:short' })).toThrow(
+      EnvValidationError,
+    );
+    const production = {
+      ...valid,
+      NODE_ENV: 'production',
+      BETTER_AUTH_SECRET: 'x'.repeat(40),
+      S3_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+      S3_BUCKET: 'resumes',
+      S3_ACCESS_KEY_ID: 'id',
+      S3_SECRET_ACCESS_KEY: 'secret',
+    };
+    expect(() => loadApiEnv(production)).toThrow(EnvValidationError);
+    expect(() =>
+      loadApiEnv({ ...production, PROFILE_ENCRYPTION_KEYS: LOCAL_PROFILE_KEYS }),
+    ).toThrow(EnvValidationError);
+    const keys = `1:${randomBytes(32).toString('base64')}`;
+    const env = loadApiEnv({ ...production, PROFILE_ENCRYPTION_KEYS: keys });
+    expect(env.storage).toMatchObject({ bucket: 'resumes', accessKeyId: 'id' });
+    expect(() =>
+      loadApiEnv({ ...production, PROFILE_ENCRYPTION_KEYS: keys, S3_SECRET_ACCESS_KEY: '' }),
+    ).toThrow(EnvValidationError);
+  });
+
+  it('allows in-memory storage only in tests', () => {
+    expect(() => loadApiEnv({ ...valid, STORAGE_DRIVER: 'memory' })).toThrow(EnvValidationError);
+    expect(
+      loadApiEnv({ ...valid, NODE_ENV: 'test', STORAGE_DRIVER: 'memory' }).STORAGE_DRIVER,
+    ).toBe('memory');
   });
 });

@@ -56,6 +56,13 @@ function AppLayout() {
             {messages.nav.list}
           </Link>
           <Link
+            to="/profile"
+            className={navLink}
+            activeProps={{ 'aria-current': 'page', className: 'bg-slate-100' }}
+          >
+            {messages.nav.profile}
+          </Link>
+          <Link
             to="/connect-extension"
             className={navLink}
             activeProps={{ 'aria-current': 'page', className: 'bg-slate-100' }}

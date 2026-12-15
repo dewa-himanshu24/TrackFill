@@ -1,3 +1,4 @@
+import { emptyProfile } from '@trackfill/shared';
 import { describe, expect, it, vi } from 'vitest';
 
 import { fakeJob, memoryStore, SECRET } from '../testing/fakes.ts';
@@ -21,7 +22,19 @@ function setup(
     lookup: vi.fn().mockResolvedValue({ match: null }),
     createJob: vi.fn().mockResolvedValue({ job: fakeJob(), duplicate: false }),
     markApplied: vi.fn().mockResolvedValue(fakeJob({ stage: 'applied' })),
+    profile: vi.fn().mockResolvedValue(emptyProfile('IN')),
+    resumeBase64: vi.fn().mockResolvedValue('JVBERi0='),
     ...api,
+  };
+  const fill = {
+    run: vi
+      .fn()
+      .mockResolvedValue([
+        { filled: 3, fillable: 5, fields: [], frameOrigins: ['https://boards.greenhouse.io'] },
+        null,
+      ]),
+    canReach: vi.fn().mockResolvedValue(false),
+    tabUrl: vi.fn().mockResolvedValue('https://careers.acme.example/apply'),
   };
   const tokenMocks = {
     connect: vi.fn().mockResolvedValue(undefined),
@@ -33,7 +46,9 @@ function setup(
     queue,
     api: apiMocks,
     tokens: tokenMocks,
+    fill,
     handlers: createBackgroundHandlers({
+      fill,
       api: apiMocks as unknown as ExtensionApi,
       tokens: tokenMocks as unknown as TokenManager,
       queue,
@@ -174,6 +189,60 @@ describe('background: other requests', () => {
     expect(await failing.handlers.handle({ type: 'mark-applied', jobId: 'j' })).toEqual({
       kind: 'error',
       reason: 'offline',
+    });
+  });
+});
+
+describe('background: fill a form', () => {
+  it('fills the named tab, or the sender tab, and adds up the frames', async () => {
+    const { handlers, fill } = setup();
+    expect(await handlers.handle({ type: 'fill-form', tabId: 7 })).toEqual({
+      kind: 'filled',
+      filled: 3,
+      fillable: 5,
+      blocked: ['https://boards.greenhouse.io'],
+    });
+    expect(fill.run).toHaveBeenCalledWith(7, { profile: emptyProfile('IN'), resume: null });
+    await handlers.handle({ type: 'fill-form' }, { tab: { id: 9 } });
+    expect(fill.tabUrl).toHaveBeenLastCalledWith(9);
+  });
+
+  it('sends the résumé along when the profile has one', async () => {
+    const profile = {
+      ...emptyProfile('IN'),
+      resume: { fileName: 'cv.pdf', sizeBytes: 5, uploadedAt: '2026-12-14T10:00:00.000Z' },
+    };
+    const { handlers, fill } = setup({ profile: vi.fn().mockResolvedValue(profile) });
+    await handlers.handle({ type: 'fill-form', tabId: 7 });
+    expect(fill.run).toHaveBeenCalledWith(7, {
+      profile,
+      resume: { fileName: 'cv.pdf', base64: 'JVBERi0=' },
+    });
+  });
+
+  it('never fills LinkedIn, browser pages or a message with no tab', async () => {
+    const { handlers, fill, api } = setup();
+    for (const url of ['https://www.linkedin.com/jobs/view/1/', 'chrome://settings', undefined]) {
+      fill.tabUrl.mockResolvedValueOnce(url);
+      expect(await handlers.handle({ type: 'fill-form', tabId: 1 })).toEqual({
+        kind: 'unsupported',
+      });
+    }
+    expect(await handlers.handle({ type: 'fill-form' })).toEqual({ kind: 'unsupported' });
+    expect(api.profile).not.toHaveBeenCalled();
+    expect(fill.run).not.toHaveBeenCalled();
+  });
+
+  it('reports why the profile could not be fetched, and skips reachable frames', async () => {
+    const { handlers } = setup({ profile: vi.fn().mockRejectedValue(new NotConnectedError('x')) });
+    expect(await handlers.handle({ type: 'fill-form', tabId: 1 })).toEqual({
+      kind: 'error',
+      reason: 'not-connected',
+    });
+    const reachable = setup();
+    reachable.fill.canReach.mockResolvedValue(true);
+    expect(await reachable.handlers.handle({ type: 'fill-form', tabId: 1 })).toMatchObject({
+      blocked: [],
     });
   });
 });

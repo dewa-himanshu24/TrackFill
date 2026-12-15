@@ -27,6 +27,7 @@ export async function startApi(): Promise<Api> {
     REDIS_URL: inject('redisUrl'),
     BETTER_AUTH_SECRET: LOCAL_AUTH_SECRET,
     TEST_AUTH: 'true',
+    STORAGE_DRIVER: 'memory',
   });
   const logger =
     env.LOG_LEVEL === 'silent'
@@ -84,20 +85,27 @@ export interface ConnectedExtension {
   readonly headers: Record<string, string>;
 }
 
+const randomOctet = () => Math.floor(Math.random() * 254 + 1).toString();
+
 export const EXTENSION_ORIGIN = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
 
 /** Connects an extension for a signed-in user, as the web app's connect page does (ADR 0011). */
 export async function connectExtension(api: Api, user: SignedInUser): Promise<ConnectedExtension> {
+  // Each test user connects from their own address, as real users do; otherwise the per-client
+  // limit on minting codes (10 a minute) counts every test in the run against one client.
+  const remoteAddress = `10.${randomOctet()}.${randomOctet()}.${randomOctet()}`;
   const code = await api.app.inject({
     method: 'POST',
     url: '/api/v1/extension/codes',
     headers: user.headers,
+    remoteAddress,
   });
   if (code.statusCode !== 201) throw new Error(`code failed: ${code.body}`);
   const token = await api.app.inject({
     method: 'POST',
     url: '/api/v1/extension/token',
     headers: { origin: EXTENSION_ORIGIN },
+    remoteAddress,
     payload: { grantType: 'code', code: code.json<{ code: string }>().code },
   });
   if (token.statusCode !== 200) throw new Error(`token failed: ${token.body}`);

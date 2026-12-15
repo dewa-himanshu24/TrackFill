@@ -31,7 +31,13 @@ type Mock = ReturnType<typeof vi.fn>;
 
 /** Fake services; the mocks come back separately so tests can inspect them. */
 function services(
-  overrides: { readPage?: Mock; noSidePanel?: boolean } = {},
+  overrides: {
+    readPage?: Mock;
+    fillForm?: Mock;
+    fillSite?: Mock;
+    setFillSite?: Mock;
+    noSidePanel?: boolean;
+  } = {},
   api: { lookup?: Mock; createJob?: Mock } = {},
 ) {
   const mocks = {
@@ -42,6 +48,11 @@ function services(
     markApplied: vi.fn().mockResolvedValue(fakeJob({ stage: 'applied' })),
     readPage: overrides.readPage ?? vi.fn().mockResolvedValue(parsedPage),
     allowSite: vi.fn().mockResolvedValue(true),
+    fillForm:
+      overrides.fillForm ??
+      vi.fn().mockResolvedValue({ kind: 'filled', filled: 0, fillable: 0, blocked: [] }),
+    fillSite: overrides.fillSite ?? vi.fn().mockResolvedValue(null),
+    setFillSite: overrides.setFillSite ?? vi.fn().mockResolvedValue(true),
     background: vi.fn().mockResolvedValue({}),
     openTab: vi.fn().mockResolvedValue(undefined),
     openSidePanel: vi.fn().mockResolvedValue(undefined),
@@ -50,6 +61,8 @@ function services(
     api: { lookup: mocks.lookup, createJob: mocks.createJob, markApplied: mocks.markApplied },
     readPage: mocks.readPage,
     allowSite: mocks.allowSite,
+    fillForm: mocks.fillForm,
+    fillButton: { site: mocks.fillSite, set: mocks.setFillSite },
     background: mocks.background,
     openTab: mocks.openTab,
     openSidePanel: overrides.noSidePanel === true ? undefined : mocks.openSidePanel,
@@ -238,5 +251,80 @@ describe('side panel', () => {
     });
     expect(await screen.findByLabelText(/Job title/u)).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Open side panel' })).toBeNull();
+  });
+});
+
+describe('fill this form', () => {
+  beforeEach(connected);
+
+  it('fills on a click and says how many fields it filled', async () => {
+    const fillForm = vi
+      .fn()
+      .mockResolvedValue({ kind: 'filled', filled: 6, fillable: 8, blocked: [] });
+    render(<App services={services({ fillForm }).services} surface="popup" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Fill this form' }));
+    expect(
+      await screen.findByText('Filled 6 of 8 fields. Check them, then submit yourself.'),
+    ).toBeDefined();
+    expect(fillForm).toHaveBeenCalledOnce();
+  });
+
+  it('asks for an embedded form’s site, then fills again', async () => {
+    const fillForm = vi
+      .fn()
+      .mockResolvedValueOnce({
+        kind: 'filled',
+        filled: 0,
+        fillable: 0,
+        blocked: ['https://boards.greenhouse.io'],
+      })
+      .mockResolvedValueOnce({ kind: 'filled', filled: 5, fillable: 5, blocked: [] });
+    const fake = services({ fillForm, noSidePanel: true });
+    render(<App services={fake.services} surface="sidepanel" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Fill this form' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Allow on boards.greenhouse.io' }),
+    );
+    expect(fake.mocks.allowSite).toHaveBeenCalledWith('https://boards.greenhouse.io');
+    expect(await screen.findByText(/Filled 5 of 5 fields/u)).toBeDefined();
+  });
+
+  it('points to the profile when nothing could be filled, and explains refusals', async () => {
+    const fillForm = vi
+      .fn()
+      .mockResolvedValueOnce({ kind: 'filled', filled: 0, fillable: 4, blocked: [] })
+      .mockResolvedValueOnce({ kind: 'unsupported' })
+      .mockResolvedValueOnce({ kind: 'error', reason: 'not-connected' })
+      .mockResolvedValueOnce({ kind: 'error', reason: 'offline' });
+    const fake = services({ fillForm, noSidePanel: true });
+    render(<App services={fake.services} surface="sidepanel" />);
+    const button = await screen.findByRole('button', { name: 'Fill this form' });
+    await userEvent.click(button);
+    await userEvent.click(await screen.findByRole('button', { name: 'Open Profile' }));
+    expect(fake.mocks.openTab).toHaveBeenCalledWith(`${WEB}/profile`);
+    await userEvent.click(button);
+    expect(await screen.findByText('TrackFill doesn’t fill forms on this page.')).toBeDefined();
+    await userEvent.click(button);
+    expect(await screen.findByText(/signed out/u)).toBeDefined();
+    await userEvent.click(button);
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeDefined();
+  });
+
+  it('turns the floating Fill button on and off for the site in front', async () => {
+    const setFillSite = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const fillSite = vi.fn().mockResolvedValue({ origin: 'https://jobs.lever.co', enabled: false });
+    render(<App services={services({ fillSite, setFillSite }).services} surface="popup" />);
+    const toggle = await screen.findByRole('checkbox', {
+      name: 'Show a Fill button on jobs.lever.co',
+    });
+    await userEvent.click(toggle);
+    expect(setFillSite).toHaveBeenLastCalledWith('https://jobs.lever.co', true);
+    await waitFor(() => {
+      expect((toggle as HTMLInputElement).checked).toBe(true);
+    });
+    // Refused (or failed): the box stays as it was.
+    await userEvent.click(toggle);
+    expect(setFillSite).toHaveBeenLastCalledWith('https://jobs.lever.co', false);
+    expect((toggle as HTMLInputElement).checked).toBe(true);
   });
 });

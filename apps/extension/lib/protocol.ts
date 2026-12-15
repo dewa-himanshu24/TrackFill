@@ -29,6 +29,8 @@ export const requestSchema = z.discriminatedUnion('type', [
     stage: jobStageSchema.optional(),
   }),
   z.object({ type: z.literal('mark-applied'), jobId: z.string() }),
+  /** Fill the form on a tab: the popup names the tab; the in-page button means its own tab. */
+  z.object({ type: z.literal('fill-form'), tabId: z.int().optional() }),
 ]);
 export type ExtensionRequest = z.infer<typeof requestSchema>;
 
@@ -52,3 +54,17 @@ export type PageSaveReply = z.infer<typeof pageSaveReplySchema>;
 export type MarkAppliedReply =
   | { readonly kind: 'applied'; readonly job: z.infer<typeof jobSchema> }
   | { readonly kind: 'error'; readonly reason: FailureReason };
+
+export const fillReplySchema = z.union([
+  z.object({
+    kind: z.literal('filled'),
+    filled: z.int(),
+    fillable: z.int(),
+    /** Origins of frames on the page the extension may not fill yet; asking needs a click. */
+    blocked: z.array(z.string()),
+  }),
+  /** Pages autofill never touches: LinkedIn (PROMPT.md §1) and browser pages. */
+  z.object({ kind: z.literal('unsupported') }),
+  failure,
+]);
+export type FillReply = z.infer<typeof fillReplySchema>;

@@ -9,7 +9,8 @@ import { Redis } from 'ioredis';
 import type { AppDependencies } from './app.ts';
 import { createAuth } from './auth/better-auth.ts';
 import { systemClock } from './clock.ts';
-import { createDatabase } from './db/client.ts';
+import { createFieldCipher, parseKeyring } from './crypto/field-cipher.ts';
+import { createDatabase, type Database } from './db/client.ts';
 import type { ApiEnv } from './env.ts';
 import { createEventBus } from './events.ts';
 import { createRedisExtensionCodeStore } from './extension-codes.ts';
@@ -17,13 +18,42 @@ import { createRedisIdempotencyStore } from './idempotency.ts';
 import { generateId } from './ids.ts';
 import { createExtensionTokensRepository } from './repositories/extension-tokens-repository.ts';
 import { createJobsUnitOfWork } from './repositories/jobs-repository.ts';
+import { createProfilesRepository } from './repositories/profiles-repository.ts';
 import { createUsersRepository } from './repositories/users-repository.ts';
 import { createExtensionAuthService } from './services/extension-auth-service.ts';
 import { createJobsService } from './services/jobs-service.ts';
+import { createProfileService } from './services/profile-service.ts';
+import {
+  createMemoryStorage,
+  createS3Storage,
+  type ObjectStorage,
+} from './storage/object-storage.ts';
 
 export interface Container {
   readonly deps: AppDependencies;
   close(): Promise<void>;
+}
+
+function createStorage(env: ApiEnv, logger: FastifyBaseLogger): ObjectStorage {
+  if (env.STORAGE_DRIVER === 'memory') return createMemoryStorage();
+  const storage = createS3Storage(env.storage);
+  // Locally, create the RustFS bucket on first start; production buckets are provisioned (M8).
+  if (env.NODE_ENV !== 'production') {
+    storage.ensureBucket().catch((error: unknown) => {
+      logger.warn({ err: error }, 'could not create the local storage bucket');
+    });
+  }
+  return storage;
+}
+
+function createProfile(env: ApiEnv, db: Database, logger: FastifyBaseLogger) {
+  return createProfileService({
+    repository: createProfilesRepository(db),
+    cipher: createFieldCipher(parseKeyring(env.PROFILE_ENCRYPTION_KEYS)),
+    storage: createStorage(env, logger),
+    clock: systemClock,
+    generateId,
+  });
 }
 
 export function createContainer(env: ApiEnv, logger: FastifyBaseLogger): Container {
@@ -75,6 +105,7 @@ export function createContainer(env: ApiEnv, logger: FastifyBaseLogger): Contain
       auth,
       testAuth,
       jobs,
+      profile: createProfile(env, database.db, logger),
       users: createUsersRepository(database.db),
       extensionAuth: createExtensionAuthService({
         repository: createExtensionTokensRepository(database.db),

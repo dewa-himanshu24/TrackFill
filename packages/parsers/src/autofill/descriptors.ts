@@ -1,0 +1,124 @@
+/**
+ * Reads what a form control is called: its label, ARIA name, placeholder, name and id, the question
+ * a radio group asks, and nearby text. Pure DOM reads; nothing is changed.
+ */
+import { normalizeLabel } from './normalize.ts';
+
+export type ControlKind =
+  'text' | 'number' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'file' | 'date';
+
+export type TextSource = 'label' | 'question' | 'aria' | 'placeholder' | 'attribute' | 'nearby';
+
+export interface ControlDescriptor {
+  readonly kind: ControlKind;
+  readonly autocomplete: readonly string[];
+  readonly texts: readonly { readonly source: TextSource; readonly text: string }[];
+}
+
+const SKIPPED_TYPES = new Set([
+  'hidden',
+  'submit',
+  'button',
+  'reset',
+  'image',
+  'password',
+  'range',
+  'color',
+]);
+const NEARBY_LIMIT = 160;
+
+const TAG_KINDS: Readonly<Record<string, ControlKind>> = { textarea: 'textarea', select: 'select' };
+const INPUT_KINDS: Readonly<Record<string, ControlKind>> = {
+  number: 'number',
+  radio: 'radio',
+  checkbox: 'checkbox',
+  file: 'file',
+  date: 'date',
+  month: 'date',
+};
+
+function controlKind(element: Element): ControlKind | null {
+  const tag = element.tagName.toLowerCase();
+  if (tag !== 'input') return TAG_KINDS[tag] ?? null;
+  const type = (element.getAttribute('type') ?? '').toLowerCase();
+  if (SKIPPED_TYPES.has(type)) return null;
+  return INPUT_KINDS[type] ?? 'text';
+}
+
+const textOf = (element: Element | null | undefined) =>
+  element === null || element === undefined ? '' : element.textContent.trim();
+
+function labelText(element: Element): string {
+  const document = element.ownerDocument;
+  const id = element.getAttribute('id');
+  const byFor = id === null ? null : document.querySelector(`label[for="${CSS.escape(id)}"]`);
+  return textOf(byFor ?? element.closest('label'));
+}
+
+function ariaText(element: Element): string {
+  const ids = element.getAttribute('aria-labelledby')?.split(/\s+/u) ?? [];
+  const labelled = ids.map((id) => textOf(element.ownerDocument.getElementById(id))).join(' ');
+  return `${labelled} ${element.getAttribute('aria-label') ?? ''}`.trim();
+}
+
+/** The question a radio or checkbox group asks: its fieldset legend or radiogroup's name. */
+function questionText(element: Element): string {
+  const group = element.closest('fieldset, [role="radiogroup"], [role="group"]');
+  if (group === null) return '';
+  const legend = group.querySelector(':scope > legend');
+  return legend === null ? ariaText(group) : textOf(legend);
+}
+
+/** The closest text before the control, looking up a few levels; for forms without labels. */
+function nearbyText(element: Element): string {
+  let current: Element | null = element;
+  for (let depth = 0; depth < 3 && current !== null; depth += 1) {
+    let sibling = current.previousElementSibling;
+    while (sibling !== null) {
+      const text = textOf(sibling);
+      if (text !== '' && sibling.querySelector('input, select, textarea') === null) {
+        return text.slice(0, NEARBY_LIMIT);
+      }
+      sibling = sibling.previousElementSibling;
+    }
+    current = current.parentElement;
+  }
+  return '';
+}
+
+function autocompleteTokens(element: Element): string[] {
+  return (element.getAttribute('autocomplete') ?? '')
+    .toLowerCase()
+    .split(/\s+/u)
+    .filter(
+      (token) => token !== '' && token !== 'on' && token !== 'off' && !token.startsWith('section-'),
+    );
+}
+
+export function describeControl(element: Element): ControlDescriptor | null {
+  const kind = controlKind(element);
+  if (kind === null) return null;
+  // A radio's own label is an answer ("Yes"); the question is its group's. A checkbox's label is
+  // its question ("I am willing to relocate"), and it may sit in a group too.
+  const radio = kind === 'radio';
+  const grouped = radio || kind === 'checkbox';
+  const raw: [TextSource, string][] = [
+    ['label', radio ? '' : labelText(element)],
+    ['question', grouped ? questionText(element) : ''],
+    ['aria', ariaText(element)],
+    ['placeholder', element.getAttribute('placeholder') ?? ''],
+    ['attribute', element.getAttribute('name') ?? ''],
+    ['attribute', element.getAttribute('id') ?? ''],
+    [
+      'nearby',
+      nearbyText(grouped ? (element.closest('fieldset, [role="radiogroup"]') ?? element) : element),
+    ],
+  ];
+  const texts = raw
+    .map(([source, text]) => ({
+      source,
+      text: normalizeLabel(text, { splitCamelCase: source === 'attribute' }),
+    }))
+    .filter((entry) => entry.text !== '');
+  return { kind, autocomplete: autocompleteTokens(element), texts };
+}

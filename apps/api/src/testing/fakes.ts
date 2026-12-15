@@ -19,7 +19,11 @@ import type {
   ListJobsFilter,
   NewJobRow,
 } from '../repositories/jobs-repository.ts';
+import type { ProfileRow, ProfilesRepository } from '../repositories/profiles-repository.ts';
 import type { UserRow, UsersRepository } from '../repositories/users-repository.ts';
+import { createFieldCipher, parseKeyring } from '../crypto/field-cipher.ts';
+import { createProfileService, type ProfileService } from '../services/profile-service.ts';
+import { createMemoryStorage } from '../storage/object-storage.ts';
 import { createLogger } from '../logger.ts';
 import {
   createExtensionAuthService,
@@ -305,6 +309,80 @@ function fakeExtensionTokens(): FakeExtensionTokens {
   return { rows, repository: fakeExtensionTokenRepository(rows), codes: fakeExtensionCodeStore() };
 }
 
+/** A fixed 32-byte test key, version 1. */
+export const TEST_PROFILE_KEYS = `1:${Buffer.alloc(32, 7).toString('base64')}`;
+
+interface FakeProfiles {
+  /** Users that exist, with their country. */
+  readonly users: Map<UserId, 'IN' | 'US'>;
+  readonly rows: Map<UserId, ProfileRow>;
+  readonly repository: ProfilesRepository;
+}
+
+function emptyRow(userId: UserId, keyVersion: number): ProfileRow {
+  const now = new Date();
+  return {
+    userId,
+    fullName: null,
+    email: null,
+    phone: null,
+    city: null,
+    linkedinUrl: null,
+    githubUrl: null,
+    portfolioUrl: null,
+    yearsOfExperience: null,
+    skills: [],
+    noticePeriodDays: null,
+    preferredCities: [],
+    workAuthorization: null,
+    needsSponsorship: null,
+    willingToRelocate: null,
+    currentCtcEncrypted: null,
+    expectedCtcEncrypted: null,
+    desiredSalaryEncrypted: null,
+    selfIdEncrypted: null,
+    keyVersion,
+    resumeKey: null,
+    resumeFileName: null,
+    resumeSizeBytes: null,
+    resumeUploadedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function fakeProfiles(): FakeProfiles {
+  const users = new Map<UserId, 'IN' | 'US'>();
+  const rows = new Map<UserId, ProfileRow>();
+  return {
+    users,
+    rows,
+    repository: {
+      find(userId) {
+        const country = users.get(userId);
+        return done(country === undefined ? undefined : { country, row: rows.get(userId) });
+      },
+      save(userId, country, values) {
+        users.set(userId, country);
+        const row = { ...(rows.get(userId) ?? emptyRow(userId, values.keyVersion)), ...values };
+        rows.set(userId, { ...row, updatedAt: new Date() });
+        return done(row);
+      },
+      setResume(userId, resume, keyVersion) {
+        const current = rows.get(userId) ?? emptyRow(userId, keyVersion);
+        rows.set(userId, {
+          ...current,
+          resumeKey: resume?.key ?? null,
+          resumeFileName: resume?.fileName ?? null,
+          resumeSizeBytes: resume?.sizeBytes ?? null,
+          resumeUploadedAt: resume?.uploadedAt ?? null,
+        });
+        return done({ previousKey: current.resumeKey });
+      },
+    },
+  };
+}
+
 export interface TestHarness {
   readonly store: FakeJobsStore;
   readonly idempotency: ReturnType<typeof fakeIdempotencyStore>;
@@ -313,6 +391,9 @@ export interface TestHarness {
   readonly jobs: JobsService;
   readonly extensionTokens: FakeExtensionTokens;
   readonly extensionAuth: ExtensionAuthService;
+  readonly profiles: FakeProfiles;
+  readonly storage: ReturnType<typeof createMemoryStorage>;
+  readonly profile: ProfileService;
 }
 
 export function createHarness(): TestHarness {
@@ -334,7 +415,27 @@ export function createHarness(): TestHarness {
     clock,
     generateId: sequentialIds(),
   });
-  return { store, idempotency, clock, events, jobs, extensionTokens, extensionAuth };
+  const profiles = fakeProfiles();
+  const storage = createMemoryStorage();
+  const profile = createProfileService({
+    repository: profiles.repository,
+    cipher: createFieldCipher(parseKeyring(TEST_PROFILE_KEYS)),
+    storage,
+    clock,
+    generateId: sequentialIds(),
+  });
+  return {
+    store,
+    idempotency,
+    clock,
+    events,
+    jobs,
+    extensionTokens,
+    extensionAuth,
+    profiles,
+    storage,
+    profile,
+  };
 }
 
 export function fakeAppDependencies(overrides: Partial<AppDependencies> = {}): AppDependencies {
@@ -345,6 +446,7 @@ export function fakeAppDependencies(overrides: Partial<AppDependencies> = {}): A
     readiness: { database: () => done(undefined), redis: () => done(undefined) },
     auth: fakeAuth,
     jobs: harness.jobs,
+    profile: harness.profile,
     extensionAuth: harness.extensionAuth,
     users: fakeUsers(),
     ...overrides,

@@ -73,9 +73,25 @@ Hashed access and refresh tokens for the browser extension ([ADR 0011](../planni
 
 Expired rows are not cleaned up yet; a worker job will delete them (M4).
 
+### `profiles`
+
+The autofill profile, one row per user ([ADR 0014](../planning/decisions/0014-profile-field-encryption.md), [ADR 0015](../planning/decisions/0015-resume-storage.md)). The country lives on `users.country`; saving the profile sets it.
+
+| Column                                                                                             | Notes                                                                                       |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `user_id`                                                                                          | Primary key; deleted with the user (cascade)                                                |
+| `full_name`, `email`, `phone`, `city`, `linkedin_url`, `github_url`, `portfolio_url`               | Contact details as the user wants them on applications                                      |
+| `years_of_experience`, `skills`                                                                    | Halves allowed; skills `text[]`                                                             |
+| `notice_period_days`, `preferred_cities`                                                           | India                                                                                       |
+| `work_authorization`, `needs_sponsorship`, `willing_to_relocate`                                   | US; `work_authorization` is checked against `citizen`, `permanent-resident`, `visa`, `none` |
+| `current_ctc_encrypted`, `expected_ctc_encrypted`, `desired_salary_encrypted`, `self_id_encrypted` | AES-256-GCM ciphertext of `{ amountMinor, currency }` or the self-ID answers                |
+| `key_version`                                                                                      | Key that encrypted this row                                                                 |
+| `resume_key`, `resume_file_name`, `resume_size_bytes`, `resume_uploaded_at`                        | The PDF in object storage; key and name are both null or both set (checked)                 |
+| `created_at`, `updated_at`                                                                         |                                                                                             |
+
 ## Relations
 
-- `sessions`, `accounts`, `jobs`, `job_events` and `extension_tokens` reference `users` with `ON DELETE CASCADE`.
+- `sessions`, `accounts`, `jobs`, `job_events`, `extension_tokens` and `profiles` reference `users` with `ON DELETE CASCADE`.
 - `job_events` references `jobs` with `ON DELETE CASCADE`: deleting a job deletes its timeline.
 
 ## Indexes

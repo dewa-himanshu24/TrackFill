@@ -5,13 +5,15 @@
  * Every user-owned table has `user_id` with an index, and is only queried through a repository
  * that scopes by it (ADR 0009).
  */
-import { COUNTRIES, JOB_SOURCES, JOB_STAGES, PLANS } from '@trackfill/shared';
+import { COUNTRIES, JOB_SOURCES, JOB_STAGES, PLANS, WORK_AUTHORIZATIONS } from '@trackfill/shared';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
   customType,
+  doublePrecision,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -200,5 +202,59 @@ export const extensionTokens = pgTable(
     index('extension_tokens_user_id_idx').on(table.userId),
     index('extension_tokens_family_idx').on(table.familyId),
     check('extension_tokens_kind_check', sql`${table.kind} in (${inList(EXTENSION_TOKEN_KINDS)})`),
+  ],
+);
+
+/**
+ * The autofill profile (PROMPT.md §3.2), one row per user. Country lives on `users`. Columns named
+ * `*_encrypted` hold AES-256-GCM ciphertext written with key `key_version` (ADR 0014); every save
+ * re-encrypts them all with the current key. The résumé object is in private storage (ADR 0015).
+ */
+export const profiles = pgTable(
+  'profiles',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    fullName: text('full_name'),
+    email: text('email'),
+    phone: text('phone'),
+    city: text('city'),
+    linkedinUrl: text('linkedin_url'),
+    githubUrl: text('github_url'),
+    portfolioUrl: text('portfolio_url'),
+    yearsOfExperience: doublePrecision('years_of_experience'),
+    skills: text('skills')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    noticePeriodDays: integer('notice_period_days'),
+    preferredCities: text('preferred_cities')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    workAuthorization: text('work_authorization', { enum: WORK_AUTHORIZATIONS }),
+    needsSponsorship: boolean('needs_sponsorship'),
+    willingToRelocate: boolean('willing_to_relocate'),
+    currentCtcEncrypted: text('current_ctc_encrypted'),
+    expectedCtcEncrypted: text('expected_ctc_encrypted'),
+    desiredSalaryEncrypted: text('desired_salary_encrypted'),
+    selfIdEncrypted: text('self_id_encrypted'),
+    keyVersion: integer('key_version').notNull(),
+    resumeKey: text('resume_key'),
+    resumeFileName: text('resume_file_name'),
+    resumeSizeBytes: integer('resume_size_bytes'),
+    resumeUploadedAt: timestamp('resume_uploaded_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    check(
+      'profiles_work_authorization_check',
+      sql`${table.workAuthorization} in (${inList(WORK_AUTHORIZATIONS)})`,
+    ),
+    check(
+      'profiles_resume_complete_check',
+      sql`(${table.resumeKey} is null) = (${table.resumeFileName} is null)`,
+    ),
   ],
 );

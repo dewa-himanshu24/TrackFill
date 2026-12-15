@@ -132,6 +132,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
         NODE_ENV: 'test',
         TEST_AUTH: 'true',
         LOG_LEVEL: 'warn',
+        // Résumés in memory: the E2E stack starts no object storage.
+        STORAGE_DRIVER: 'memory',
         API_PORT: String(API_PORT),
         WEB_ORIGIN: WEB_URL,
         DATABASE_URL: databaseUrl,

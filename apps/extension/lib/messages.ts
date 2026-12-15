@@ -58,6 +58,26 @@ export const messages = {
       'This page can’t be read (browser pages and the Web Store are off limits). Fill in the details yourself.',
     invalid: 'Fill in the job title and company.',
   },
+  fill: {
+    heading: 'Fill an application',
+    button: 'Fill this form',
+    filling: 'Filling…',
+    result: (filled: number, fillable: number) =>
+      fillable === 0
+        ? 'No form fields found on this page.'
+        : `Filled ${String(filled)} of ${String(fillable)} fields. Check them, then submit yourself.`,
+    blocked: (host: string) => `This form is inside ${host}. Allow TrackFill there to fill it.`,
+    allow: (host: string) => `Allow on ${host}`,
+    unsupported: 'TrackFill doesn’t fill forms on this page.',
+    noProfile: 'Add your details on the Profile page first.',
+    openProfile: 'Open Profile',
+    siteButton: (host: string) => `Show a Fill button on ${host}`,
+    siteButtonHelp: 'It appears on application forms; nothing is filled until you click it.',
+    inPage: 'Fill with TrackFill',
+    inPageDone: (filled: number, fillable: number) =>
+      `Filled ${String(filled)} of ${String(fillable)}`,
+    inPageFailed: 'Couldn’t fill. Open TrackFill to check you’re connected.',
+  },
   duplicate: {
     exact: (status: string) => `Already saved – ${status}`,
     similar: (title: string, company: string, status: string) =>

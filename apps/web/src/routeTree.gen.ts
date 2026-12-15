@@ -15,6 +15,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppBoardRouteImport } from './routes/_app/board'
 import { Route as AppConnectExtensionRouteImport } from './routes/_app/connect-extension'
 import { Route as AppJobsRouteImport } from './routes/_app/jobs'
+import { Route as AppProfileRouteImport } from './routes/_app/profile'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -45,6 +46,11 @@ const AppJobsRoute = AppJobsRouteImport.update({
   path: '/jobs',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/board': typeof AppBoardRoute
   '/connect-extension': typeof AppConnectExtensionRoute
   '/jobs': typeof AppJobsRoute
+  '/profile': typeof AppProfileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/board': typeof AppBoardRoute
   '/connect-extension': typeof AppConnectExtensionRoute
   '/jobs': typeof AppJobsRoute
+  '/profile': typeof AppProfileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -68,12 +76,14 @@ export interface FileRoutesById {
   '/_app/board': typeof AppBoardRoute
   '/_app/connect-extension': typeof AppConnectExtensionRoute
   '/_app/jobs': typeof AppJobsRoute
+  '/_app/profile': typeof AppProfileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in' | '/board' | '/connect-extension' | '/jobs'
+  fullPaths:
+    '/' | '/sign-in' | '/board' | '/connect-extension' | '/jobs' | '/profile'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sign-in' | '/board' | '/connect-extension' | '/jobs'
+  to: '/' | '/sign-in' | '/board' | '/connect-extension' | '/jobs' | '/profile'
   id:
     | '__root__'
     | '/'
@@ -82,6 +92,7 @@ export interface FileRouteTypes {
     | '/_app/board'
     | '/_app/connect-extension'
     | '/_app/jobs'
+    | '/_app/profile'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -134,6 +145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppJobsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -141,12 +159,14 @@ interface AppRouteChildren {
   AppBoardRoute: typeof AppBoardRoute
   AppConnectExtensionRoute: typeof AppConnectExtensionRoute
   AppJobsRoute: typeof AppJobsRoute
+  AppProfileRoute: typeof AppProfileRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppBoardRoute: AppBoardRoute,
   AppConnectExtensionRoute: AppConnectExtensionRoute,
   AppJobsRoute: AppJobsRoute,
+  AppProfileRoute: AppProfileRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
