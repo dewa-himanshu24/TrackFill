@@ -22,6 +22,7 @@ const SKIPPED_TYPES = new Set([
   'reset',
   'image',
   'password',
+  'search',
   'range',
   'color',
 ]);
@@ -42,6 +43,9 @@ function controlKind(element: Element): ControlKind | null {
   if (tag !== 'input') return TAG_KINDS[tag] ?? null;
   const type = (element.getAttribute('type') ?? '').toLowerCase();
   if (SKIPPED_TYPES.has(type)) return null;
+  // A custom dropdown's search box (react-select, intl-tel-input's country search): typing into
+  // it only filters the list and chooses nothing, so it is neither filled nor counted.
+  if (element.getAttribute('role') === 'combobox') return null;
   return INPUT_KINDS[type] ?? 'text';
 }
 
@@ -95,14 +99,21 @@ function autocompleteTokens(element: Element): string[] {
     );
 }
 
-export function describeControl(element: Element): ControlDescriptor | null {
-  const kind = controlKind(element);
-  if (kind === null) return null;
+const SEARCH_WORD = /^search\b/u;
+const OWN_TEXT: readonly TextSource[] = ['label', 'aria', 'placeholder'];
+
+/** The site's own search box ("Search for a job title"): not a question, so not counted. */
+function isSiteSearch(texts: readonly { source: TextSource; text: string }[]): boolean {
+  return texts.some((entry) => OWN_TEXT.includes(entry.source) && SEARCH_WORD.test(entry.text));
+}
+
+/** Every text that might say what the control asks, with where it came from. */
+function rawTexts(element: Element, kind: ControlKind): [TextSource, string][] {
   // A radio's own label is an answer ("Yes"); the question is its group's. A checkbox's label is
   // its question ("I am willing to relocate"), and it may sit in a group too.
   const radio = kind === 'radio';
   const grouped = radio || kind === 'checkbox';
-  const raw: [TextSource, string][] = [
+  return [
     ['label', radio ? '' : labelText(element)],
     ['question', grouped ? questionText(element) : ''],
     ['aria', ariaText(element)],
@@ -114,11 +125,18 @@ export function describeControl(element: Element): ControlDescriptor | null {
       nearbyText(grouped ? (element.closest('fieldset, [role="radiogroup"]') ?? element) : element),
     ],
   ];
+}
+
+export function describeControl(element: Element): ControlDescriptor | null {
+  const kind = controlKind(element);
+  if (kind === null) return null;
+  const raw = rawTexts(element, kind);
   const texts = raw
     .map(([source, text]) => ({
       source,
       text: normalizeLabel(text, { splitCamelCase: source === 'attribute' }),
     }))
     .filter((entry) => entry.text !== '');
+  if (isSiteSearch(texts)) return null;
   return { kind, autocomplete: autocompleteTokens(element), texts };
 }

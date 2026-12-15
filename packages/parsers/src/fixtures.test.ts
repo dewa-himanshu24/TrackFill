@@ -7,8 +7,9 @@ import { SITES } from './sites/index.ts';
 import { htmlDocument } from './testing/dom.ts';
 
 /**
- * Fixture snapshots (PROMPT.md §6, §7.3): every `fixtures/<site>/<case>.html` with an
- * `<case>.expected.json` must parse to exactly that. See docs/testing/fixtures.md.
+ * Fixture snapshots (PROMPT.md §6, §7.3): every job page `fixtures/<site>/<case>.html` with an
+ * `<case>.expected.json` must parse to exactly that. Application forms (`form-*.html`) are tested
+ * by `autofill/fixtures.test.ts`. See docs/testing/fixtures.md.
  */
 const FIXTURES_DIR = join(import.meta.dirname, '../../../fixtures');
 
@@ -23,7 +24,7 @@ function fixtureCases(): [string, string][] {
     .filter((entry) => entry.isDirectory())
     .flatMap((dir) =>
       readdirSync(join(FIXTURES_DIR, dir.name))
-        .filter((name) => name.endsWith('.html'))
+        .filter((name) => name.endsWith('.html') && !name.startsWith('form-'))
         .map((name): [string, string] => [dir.name, name.replace(/\.html$/u, '')]),
     );
 }

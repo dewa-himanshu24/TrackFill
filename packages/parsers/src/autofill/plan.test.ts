@@ -90,3 +90,21 @@ describe('looksLikeApplicationForm', () => {
     ).toBe(false);
   });
 });
+
+describe('controls that are not questions', () => {
+  it('leaves out custom dropdown search boxes and the site search', () => {
+    const plan = planFill(
+      htmlDocument(`
+        <input aria-label="Search for a job title">
+        <input type="search" name="q">
+        <form>
+          <label for="loc">Location</label><input id="loc" role="combobox" aria-autocomplete="list">
+          <label for="ph">Phone</label><input id="ph" type="tel">
+        </form>`),
+      { ...emptyProfile('IN'), phone: '+91 00000 00000', city: 'Pune' },
+      () => true,
+    );
+    expect(plan.fillable).toBe(1);
+    expect(plan.items.map((item) => item.field)).toEqual(['phone']);
+  });
+});

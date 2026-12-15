@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { emptyProfile, lakhsToMoney, type Profile } from '@trackfill/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -183,5 +186,28 @@ describe('fillDocument', () => {
     const report = fillDocument(doc, { profile, resume: null }, always);
     expect(report.filled).toBe(0);
     expect(report.frameOrigins).toEqual(['https://boards.greenhouse.io']);
+  });
+});
+
+describe('saved application forms', () => {
+  it('fills the Greenhouse form you saved, and only the questions it can answer', () => {
+    const html = readFileSync(
+      join(import.meta.dirname, '../../../../fixtures/greenhouse/form-basic.html'),
+      'utf8',
+    );
+    document.documentElement.innerHTML = new DOMParser().parseFromString(
+      html,
+      'text/html',
+    ).documentElement.innerHTML;
+    const report = fillDocument(document, { profile: india, resume: null }, always);
+    const value = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+    expect(value('first_name')).toBe('Asha');
+    expect(value('last_name')).toBe('Rao');
+    expect(value('phone')).toBe('+91 90000 00000');
+    expect(value('question_35665154003')).toBe('18');
+    // Signed in, Greenhouse locks the email field; custom dropdowns are left for the user.
+    expect(value('email')).toBe('');
+    expect(value('react-select-4-input')).toBe('');
+    expect(report).toMatchObject({ filled: 4, fillable: 11 });
   });
 });

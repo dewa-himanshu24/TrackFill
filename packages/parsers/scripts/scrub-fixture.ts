@@ -7,6 +7,10 @@
  * drawings, iframes, comments, image sources and hidden-input values, which carry the signed-in
  * user's records, tracking ids and tokens. Then replaces each given string (any case, and its
  * URL-encoded form) with its fake. Check the result by eye: it can't find names it isn't given.
+ *
+ * `--clear-form` also empties every answer in the page's forms (typed values, ticks, chosen
+ * options), for application forms saved after they were filled in: autofill tests need the
+ * empty form, and the answers are the user's own data.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -27,6 +31,9 @@ const STRIP_ATTRIBUTES = {
   'input[type="hidden"]': ['value'],
   // LinkedIn's render keys: UUIDs that the phone-number check mistakes for numbers.
   '[componentkey]': ['componentkey'],
+  // Inertia apps (Greenhouse's job boards) embed the signed-in user's page state, with ids,
+  // tokens and recent searches, as JSON in one attribute.
+  '[data-page]': ['data-page'],
 };
 
 function stripDocument(document: Document): void {
@@ -41,6 +48,26 @@ function stripDocument(document: Document): void {
   const comments: Node[] = [];
   while (walker.nextNode()) comments.push(walker.currentNode);
   for (const comment of comments) comment.parentNode?.removeChild(comment);
+}
+
+const ANSWER_INPUTS =
+  'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"])';
+
+function clearForms(document: Document): void {
+  for (const input of document.querySelectorAll(ANSWER_INPUTS)) {
+    input.removeAttribute('value');
+    input.removeAttribute('checked');
+  }
+  for (const textarea of document.querySelectorAll('textarea')) textarea.textContent = '';
+  for (const option of document.querySelectorAll('option[selected]')) {
+    option.removeAttribute('selected');
+  }
+  // react-select dropdowns show the chosen answer as a div; put back the empty placeholder.
+  for (const chosen of document.querySelectorAll('[class*="__single-value"]')) {
+    const prefix = /([\w-]+)__single-value/u.exec(chosen.className)?.[1] ?? 'select';
+    chosen.className = `${prefix}__placeholder`;
+    chosen.textContent = 'Select...';
+  }
 }
 
 function escapeRegExp(text: string): string {
@@ -62,7 +89,10 @@ function replaceAll(html: string, pairs: readonly (readonly [string, string])[])
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { replace: { type: 'string', multiple: true, default: [] } },
+  options: {
+    replace: { type: 'string', multiple: true, default: [] },
+    'clear-form': { type: 'boolean', default: false },
+  },
 });
 const pairs = values.replace.map((pair) => {
   const index = pair.indexOf('=');
@@ -73,6 +103,7 @@ const pairs = values.replace.map((pair) => {
 for (const file of positionals) {
   const dom = new JSDOM(readFileSync(file, 'utf8'));
   stripDocument(dom.window.document);
+  if (values['clear-form']) clearForms(dom.window.document);
   writeFileSync(file, `${replaceAll(dom.serialize(), pairs)}\n`);
   process.stdout.write(`Scrubbed ${file}\n`);
 }
