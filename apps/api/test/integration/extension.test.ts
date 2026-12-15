@@ -2,7 +2,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { extensionTokens, users } from '../../src/db/schema.ts';
+import { extensionTokens, users } from '@trackfill/db';
 import { type Api, connectExtension, EXTENSION_ORIGIN, signIn, startApi } from './harness.ts';
 
 let api: Api;

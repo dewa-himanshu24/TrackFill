@@ -3,8 +3,8 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { type TestHelpers, testUtils } from 'better-auth/plugins';
 
-import type { Database } from '../db/client.ts';
-import { accounts, sessions, users, verifications } from '../db/schema.ts';
+import type { Database } from '@trackfill/db';
+import { accounts, sessions, users, verifications } from '@trackfill/db';
 import type { IdGenerator } from '../ids.ts';
 import type { AuthPort, TestAuthPort, TestSignInCookie } from './auth.ts';
 

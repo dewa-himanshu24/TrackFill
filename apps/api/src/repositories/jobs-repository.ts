@@ -3,14 +3,29 @@
  * first and filters by it, so one user can never see another user's rows (ADR 0009).
  */
 import { JOB_STAGES, type JobSort, type JobStage, type UserId } from '@trackfill/shared';
-import { and, asc, desc, eq, gt, gte, ilike, lt, ne, or, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  lt,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 
-import type { Database } from '../db/client.ts';
-import { jobEvents, jobs } from '../db/schema.ts';
+import type { Database } from '@trackfill/db';
+import { jobEvents, jobs, reminders } from '@trackfill/db';
 
 export type JobRow = typeof jobs.$inferSelect;
 export type NewJobRow = typeof jobs.$inferInsert;
 export type JobEventRow = typeof jobEvents.$inferSelect;
+export type ActiveReminderRow = typeof reminders.$inferSelect;
 type NewJobEventRow = typeof jobEvents.$inferInsert;
 export type JobPatch = Partial<
   Pick<
@@ -77,6 +92,8 @@ export interface JobsRepository {
   list(userId: UserId, filter: ListJobsFilter): Promise<JobRow[]>;
   insertEvent(row: NewJobEventRow): Promise<void>;
   listEvents(userId: UserId, jobId: string): Promise<JobEventRow[]>;
+  /** The pending or sending reminders of these jobs, at most one each (ADR 0017). */
+  activeReminders(userId: UserId, jobIds: readonly string[]): Promise<ActiveReminderRow[]>;
 }
 
 /** Runs `work` in one transaction with a repository bound to it. */
@@ -175,6 +192,20 @@ function findByCompanyWord(db: Executor, userId: UserId, word: string, limit: nu
     .limit(limit);
 }
 
+async function activeReminders(db: Executor, userId: UserId, jobIds: readonly string[]) {
+  if (jobIds.length === 0) return [];
+  return db
+    .select()
+    .from(reminders)
+    .where(
+      and(
+        eq(reminders.userId, userId),
+        inArray(reminders.jobId, [...jobIds]),
+        inArray(reminders.status, ['pending', 'sending']),
+      ),
+    );
+}
+
 function createJobsRepository(db: Executor): JobsRepository {
   return {
     async lockBoard(userId) {
@@ -242,6 +273,8 @@ function createJobsRepository(db: Executor): JobsRepository {
         .where(and(eq(jobEvents.userId, userId), eq(jobEvents.jobId, jobId)))
         .orderBy(desc(jobEvents.createdAt), desc(jobEvents.id));
     },
+
+    activeReminders: (userId, jobIds) => activeReminders(db, userId, jobIds),
   };
 }
 

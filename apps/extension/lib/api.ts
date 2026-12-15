@@ -9,6 +9,8 @@ import {
   problemSchema,
   type Profile,
   profileSchema,
+  type ReminderNotification,
+  reminderNotificationListSchema,
 } from '@trackfill/shared';
 import { z } from 'zod';
 
@@ -77,6 +79,30 @@ async function send(
   }
 }
 
+type Request = <T>(path: string, options: RequestOptions<T>) => Promise<T>;
+type Respond = (path: string, options: RequestOptions<unknown>) => Promise<Response>;
+
+/** Reminder notifications (ADR 0019). */
+function reminderCalls(request: Request, respond: Respond) {
+  return {
+    /** Reminders that fired in the last 7 days and were not shown here yet (ADR 0019). */
+    async reminderNotifications(): Promise<ReminderNotification[]> {
+      const list = await request('/api/v1/reminders/notifications', {
+        schema: reminderNotificationListSchema,
+      });
+      return list.items;
+    },
+
+    /** Records that a reminder's Chrome notification was shown, so no device shows it again. */
+    async markReminderNotified(reminderId: string): Promise<void> {
+      await respond(`/api/v1/reminders/${encodeURIComponent(reminderId)}/notified`, {
+        method: 'POST',
+        schema: z.unknown(),
+      });
+    },
+  };
+}
+
 /** The API calls the extension makes, authenticated with its bearer token (ADR 0011). */
 export function createExtensionApi(deps: ExtensionApiDependencies) {
   async function respond(path: string, options: RequestOptions<unknown>): Promise<Response> {
@@ -101,12 +127,8 @@ export function createExtensionApi(deps: ExtensionApiDependencies) {
     return options.schema.parse(await response.json());
   }
 
-  async function requestBytes(path: string): Promise<Uint8Array> {
-    const response = await respond(path, { schema: z.unknown() });
-    return new Uint8Array(await response.arrayBuffer());
-  }
-
   return {
+    ...reminderCalls(request, respond),
     lookup(query: {
       url?: string | undefined;
       company?: string | undefined;
@@ -135,8 +157,8 @@ export function createExtensionApi(deps: ExtensionApiDependencies) {
 
     /** The résumé PDF as base64, ready to hand to the page's isolated world. */
     async resumeBase64(): Promise<string> {
-      const bytes = await requestBytes('/api/v1/profile/resume/file');
-      return toBase64(bytes);
+      const response = await respond('/api/v1/profile/resume/file', { schema: z.unknown() });
+      return toBase64(new Uint8Array(await response.arrayBuffer()));
     },
 
     /** "Mark as applied": moves the job to the top of Applied. Only ever on a user's click. */

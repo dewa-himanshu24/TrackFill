@@ -7,6 +7,8 @@ import { forgetFillButtonSites } from '../lib/autofill/fill-sites.ts';
 import { createBackgroundHandlers } from '../lib/background-handlers.ts';
 import { WEB_ORIGIN } from '../lib/env.ts';
 import { requestSchema } from '../lib/protocol.ts';
+import { registerReminderNotifications } from '../lib/reminder-notifications.ts';
+import { REMINDER_ALARM, REMINDER_CHECK_MINUTES } from '../lib/reminders.ts';
 import { hasConsent, queueItem, tokensItem } from '../lib/storage.ts';
 import { createTokenManager } from '../lib/tokens.ts';
 
@@ -57,9 +59,13 @@ export default defineBackground(() => {
     void forgetFillButtonSites(browser.scripting, removed.origins ?? []);
   });
 
-  // Periodic sync of saves queued while offline.
+  const showReminders = registerReminderNotifications(api, WEB_ORIGIN);
+
+  // Periodic sync of saves queued while offline, and the reminder check.
   void browser.alarms.create(FLUSH_ALARM, { periodInMinutes: 5 });
+  void browser.alarms.create(REMINDER_ALARM, { periodInMinutes: REMINDER_CHECK_MINUTES });
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === FLUSH_ALARM) void handlers.handle({ type: 'flush-queue' });
+    if (alarm.name === REMINDER_ALARM) void showReminders();
   });
 });

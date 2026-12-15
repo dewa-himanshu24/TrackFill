@@ -1,6 +1,6 @@
 # apps/worker
 
-Background worker process (BullMQ from M4). Runs TypeScript directly: `node src/main.ts`.
+Background worker process (BullMQ, M4). Runs TypeScript directly: `node src/main.ts`. How it works: [docs/architecture/background-jobs.md](../../docs/architecture/background-jobs.md).
 
 ## Rules
 
@@ -10,5 +10,20 @@ Background worker process (BullMQ from M4). Runs TypeScript directly: `node src/
 - Retries use exponential backoff with jitter; failures after the last retry are logged with context and counted for alerting.
 - External calls (email, AI) go through adapters with fakes for tests.
 - Config only from `src/env.ts`; never log PII.
+- Database access through `@trackfill/db`; the schema and migrations belong to `apps/api`.
 
-TODO (M4): queue list, job naming scheme, retry settings per queue.
+## Queues
+
+| Queue       | Jobs                               | Retries                                                         |
+| ----------- | ---------------------------------- | --------------------------------------------------------------- |
+| `reminders` | `send-reminder`, `sweep-reminders` | `send-reminder`: 6 attempts, exponential from 30 s, 20 % jitter |
+
+## Layout
+
+- `src/main.ts` wiring and shutdown · `src/handler.ts` routes jobs by name
+- `src/reminders/` processor, sweep, store (Postgres and in-memory)
+- `src/email/` senders (Mailpit, Resend) and templates; every value in HTML is escaped
+
+## Tests
+
+`pnpm test` (unit, fakes) and `pnpm test:integration` (Testcontainers: Postgres, Redis and real BullMQ workers).

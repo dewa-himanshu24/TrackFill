@@ -21,7 +21,7 @@ pnpm --filter @trackfill/api test   # one package
 ## Layout
 
 - `apps/api` Fastify API · `apps/worker` background jobs · `apps/web` React app · `apps/extension` WXT extension
-- `packages/shared` zod contracts and constants (imports nothing internal) · `packages/parsers` pure parsers and field matching · `packages/config` tsconfig and ESLint
+- `packages/shared` zod contracts and constants (imports nothing internal) · `packages/parsers` pure parsers and field matching · `packages/db` Drizzle schema and client (API and worker) · `packages/config` tsconfig and ESLint
 - `fixtures/` hand-saved HTML pages (scrubbed of personal data) · `docs/` all documentation · `scripts/` repo scripts
 
 Each app has its own `CLAUDE.md` with local rules.

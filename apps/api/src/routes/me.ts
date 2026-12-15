@@ -1,34 +1,40 @@
-import { currentUserSchema, problemSchema } from '@trackfill/shared';
+import { currentUserSchema, problemSchema, updateMeInputSchema } from '@trackfill/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
-import { UnauthenticatedError } from '../errors.ts';
-import type { UsersRepository } from '../repositories/users-repository.ts';
+import type { AccountService } from '../services/account-service.ts';
 import { currentUserId } from './authenticate.ts';
 
-export function registerMeRoutes(app: FastifyInstance, users: UsersRepository): void {
-  app.withTypeProvider<ZodTypeProvider>().get(
+const tags = ['account'];
+const security = [{ session: [] }, { bearer: [] }];
+
+export function registerMeRoutes(app: FastifyInstance, account: AccountService): void {
+  const routes = app.withTypeProvider<ZodTypeProvider>();
+
+  routes.get(
     '/api/v1/me',
     {
       schema: {
-        tags: ['account'],
-        security: [{ session: [] }, { bearer: [] }],
+        tags,
+        security,
         summary: 'The signed-in user',
         response: { 200: currentUserSchema, 401: problemSchema },
       },
     },
-    async (request) => {
-      const user = await users.findById(currentUserId(request));
-      if (user === undefined) throw new UnauthenticatedError('Sign in to continue');
-      return {
-        id: currentUserId(request),
-        name: user.name,
-        email: user.email,
-        image: user.image,
-        country: user.country,
-        timezone: user.timezone,
-        plan: user.plan,
-      };
+    (request) => account.get(currentUserId(request)),
+  );
+
+  routes.patch(
+    '/api/v1/me',
+    {
+      schema: {
+        tags,
+        security,
+        summary: 'Change the time zone or the reminder email setting',
+        body: updateMeInputSchema,
+        response: { 200: currentUserSchema, 400: problemSchema, 401: problemSchema },
+      },
     },
+    (request) => account.update(currentUserId(request), request.body),
   );
 }

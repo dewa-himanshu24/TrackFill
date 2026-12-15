@@ -27,7 +27,7 @@ export default defineConfig({
   manifest: ({ mode }) => ({
     name: 'TrackFill',
     description: 'Save job postings to your tracker and fill application forms when you click.',
-    permissions: ['storage', 'alarms', 'activeTab', 'scripting', 'sidePanel'],
+    permissions: ['storage', 'alarms', 'activeTab', 'scripting', 'sidePanel', 'notifications'],
     host_permissions: [
       `${webOrigin}/*`,
       ...hostPatterns(SITES.filter((site) => site.inPageUi)),

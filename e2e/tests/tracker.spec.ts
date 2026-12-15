@@ -139,3 +139,32 @@ test('signs out', async ({ signedIn: page }) => {
   await page.goto('/board');
   await expect(page).toHaveURL(/\/sign-in/u);
 });
+
+test('sets a reminder on a job, keeps it after a reload, and removes it', async ({
+  signedIn: page,
+}) => {
+  await page.goto('/board');
+  await page.getByRole('button', { name: 'Add job' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Add a job' });
+  await dialog.getByLabel('Job title').fill('Follow-up Role');
+  await dialog.getByLabel('Company').fill('Acme');
+  await dialog.getByRole('button', { name: 'Add job' }).click();
+
+  const drawer = page.getByRole('dialog', { name: 'Follow-up Role' });
+  await drawer.getByLabel('Remind me on').fill('2099-01-15');
+  await drawer.getByLabel('Note (optional)').fill('Email the recruiter');
+  await drawer.getByRole('button', { name: 'Set reminder' }).click();
+  await expect(drawer.getByText(/^Set for 9:00 on /u)).toBeVisible();
+  await expectAccessible(page);
+
+  await page.reload();
+  await expect(drawer.getByText('Email the recruiter')).toBeVisible();
+  await drawer.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText(/^Reminder /u)).toBeVisible();
+
+  await page.getByRole('link', { name: 'Follow-up Role' }).click();
+  await drawer.getByRole('button', { name: 'Remove reminder' }).click();
+  await expect(drawer.getByText(/^Set for 9:00/u)).toHaveCount(0);
+  await drawer.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText(/^Reminder /u)).toHaveCount(0);
+});

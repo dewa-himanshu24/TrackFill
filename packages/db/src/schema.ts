@@ -5,7 +5,14 @@
  * Every user-owned table has `user_id` with an index, and is only queried through a repository
  * that scopes by it (ADR 0009).
  */
-import { COUNTRIES, JOB_SOURCES, JOB_STAGES, PLANS, WORK_AUTHORIZATIONS } from '@trackfill/shared';
+import {
+  COUNTRIES,
+  JOB_SOURCES,
+  JOB_STAGES,
+  PLANS,
+  REMINDER_STATUSES,
+  WORK_AUTHORIZATIONS,
+} from '@trackfill/shared';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -46,6 +53,10 @@ export const users = pgTable(
     image: text('image'),
     country: text('country', { enum: COUNTRIES }).notNull().default('IN'),
     timezone: text('timezone').notNull().default('Asia/Kolkata'),
+    /** When the zone was last saved from the browser or by the user; null until then (ADR 0017). */
+    timezoneSetAt: timestamp('timezone_set_at', { withTimezone: true }),
+    /** "Email me reminders" (ADR 0018). */
+    reminderEmails: boolean('reminder_emails').notNull().default(true),
     plan: text('plan', { enum: PLANS }).notNull().default('free'),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     ...timestamps,
@@ -152,7 +163,7 @@ export const jobs = pgTable(
   ],
 );
 
-export const JOB_EVENT_TYPES = ['created', 'stage-changed', 'edited'] as const;
+export const JOB_EVENT_TYPES = ['created', 'stage-changed', 'edited', 'reminder-sent'] as const;
 
 export const jobEvents = pgTable(
   'job_events',
@@ -256,5 +267,50 @@ export const profiles = pgTable(
       'profiles_resume_complete_check',
       sql`(${table.resumeKey} is null) = (${table.resumeFileName} is null)`,
     ),
+  ],
+);
+
+/**
+ * Follow-up reminders (ADR 0017). The row is the source of truth; a BullMQ delayed job only wakes
+ * the worker at `due_at`. At most one reminder per job is pending or being sent.
+ */
+export const reminders = pgTable(
+  'reminders',
+  {
+    id: uuid('id').primaryKey(),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => jobs.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** The local date the user chose (YYYY-MM-DD). */
+    dueDate: text('due_date').notNull(),
+    /** The zone `due_at` was computed in. */
+    timeZone: text('time_zone').notNull(),
+    /** 9:00 on `due_date` in `time_zone`, in UTC. */
+    dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
+    note: text('note'),
+    status: text('status', { enum: REMINDER_STATUSES }).notNull(),
+    /** When the worker claimed it; used to recover sends stuck after a crash. */
+    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+    /** Null when the reminder fired without an email (kill switch, quota or the user's setting). */
+    emailSentAt: timestamp('email_sent_at', { withTimezone: true }),
+    /** When the extension showed the Chrome notification (ADR 0019). */
+    notifiedAt: timestamp('notified_at', { withTimezone: true }),
+    queueJobId: text('queue_job_id'),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('reminders_one_active_per_job')
+      .on(table.jobId)
+      .where(sql`${table.status} in ('pending', 'sending')`),
+    index('reminders_status_due_idx').on(table.status, table.dueAt),
+    index('reminders_user_id_idx').on(table.userId),
+    index('reminders_user_sent_idx').on(table.userId, table.sentAt),
+    check('reminders_status_check', sql`${table.status} in (${inList(REMINDER_STATUSES)})`),
+    check('reminders_note_length_check', sql`char_length(${table.note}) <= 200`),
+    check('reminders_sent_check', sql`(${table.status} = 'sent') = (${table.sentAt} is not null)`),
   ],
 );

@@ -1,7 +1,7 @@
 import { and, count, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { jobEvents, jobs } from '../../src/db/schema.ts';
+import { jobEvents, jobs } from '@trackfill/db';
 import { type Api, signIn, type SignedInUser, startApi } from './harness.ts';
 
 let api: Api;

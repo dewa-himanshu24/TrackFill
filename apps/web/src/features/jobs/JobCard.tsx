@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router';
 import type { Job } from '@trackfill/shared';
 import { memo } from 'react';
 
-import { formatRelativeDay } from '../../i18n/format.ts';
+import { formatLocalDate, formatRelativeDay } from '../../i18n/format.ts';
 import { messages } from '../../i18n/messages.ts';
 
 /** The card's content; memoized so dragging one card does not re-render 500 others' content. */
@@ -26,6 +26,11 @@ export const JobCardContent = memo(function JobCardContent({ job }: { job: Job }
       <p className="mt-1 text-xs text-slate-500">
         {job.location === null ? when : `${job.location} · ${when}`}
       </p>
+      {job.reminder === null ? null : (
+        <p className="mt-1 text-xs font-medium text-teal-800">
+          {messages.reminder.onCard(formatLocalDate(job.reminder.dueDate))}
+        </p>
+      )}
     </div>
   );
 });

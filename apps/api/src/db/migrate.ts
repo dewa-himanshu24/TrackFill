@@ -1,7 +1,7 @@
 /** Applies pending migrations from ./drizzle. Run with `pnpm db:migrate`. */
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 
-import { createDatabase } from './client.ts';
+import { createDatabase } from '@trackfill/db';
 import { assertLocalDatabase } from './local-only.ts';
 
 const databaseUrl = process.env['DATABASE_URL'];

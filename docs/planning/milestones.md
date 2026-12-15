@@ -240,7 +240,41 @@ Risks:
 - Form fixtures decide the synonyms; until they arrive the matcher is tested on hand-written forms only.
 - Some ATS forms use custom widgets (div-based dropdowns, typeaheads) that no generic filler can set. Confirmed on Greenhouse: 11 of its questions are react-select dropdowns. They are left unfilled and not counted in "Filled N of M"; choosing options in them would be a Greenhouse adapter, which PROMPT.md §8 lists under "Later".
 
-## M4 – Reminders and email ⏳
+## M4 – Reminders and email 🔄
+
+Branch: `m4-reminders`. Plan written 2026-12-15, for your review before any code.
+
+### Plan
+
+Your choices (2026-12-15):
+
+- **One reminder per job**: a date and an optional note (at most 200 characters), sent at 9:00 local. Changing the date replaces it; clearing it cancels.
+- **Time zone**: detected from the browser once after sign-in, editable on the Profile page.
+- **Chrome notifications**: the extension checks the API every 15 minutes, with no push service.
+
+Decisions (ADRs 0017–0019):
+
+- **Scheduling** (ADR 0017): the `reminders` row is the source of truth; a BullMQ delayed job (id = reminder id + due time) only wakes the worker. The worker claims a reminder with one conditional update, so it sends at most once. A sweep every 5 minutes re-queues lost jobs and recovers reminders stuck mid-send. 9:00 local is computed with `Temporal`.
+- **Email** (ADR 0018): an `EmailSender` interface with Resend (production, HTTP, idempotency key), Mailpit (local) and fake implementations. Plain template functions. `EMAIL_ENABLED` kill switch, 20 reminder emails per user per day, and an "Email me reminders" setting; a blocked email still lets the reminder fire. Up to 6 attempts with backoff and jitter.
+- **Notifications** (ADR 0019): `notifications` permission; an alarm every 15 minutes asks for fired, unshown reminders, shows each once and marks it shown; a click opens the job.
+
+Tasks:
+
+- [x] Shared contracts: reminder (date, note, status), set-reminder request, notification list; queue and job name constants; time zone and email setting on the user
+- [x] API: `reminders` table and migration (plus `users.timezone_set_at`, `users.reminder_emails`); reminders repository; reminder service (set, cancel, reschedule on time zone change, cancel on job delete); `ReminderScheduler` (BullMQ + fake); routes `PUT/DELETE /api/v1/jobs/:id/reminder`, `GET /api/v1/reminders/notifications`, `POST /api/v1/reminders/:id/notified`; `PATCH /api/v1/me` for time zone and email setting
+- [x] Worker: BullMQ worker and queues, reminder processor (claim, email, mark sent, timeline event), sweep, `EmailSender` (Resend, Mailpit, fake), templates, kill switch and quota, retries with backoff and jitter, clean shutdown
+- [x] Web: reminder section in the card drawer (date, note, cancel), reminder shown on cards, time zone detection after sign-in, time zone picker and email setting on the Profile page; loading, empty and error states
+- [x] Extension: `notifications` permission, 15-minute alarm and startup check, show once and mark shown, click opens the job
+- [x] Tests: 9:00 across zones and daylight saving, state machine, claim, kill switch, quota and setting, template escaping, Resend and Mailpit with an injected fake `fetch` (no MSW needed); integration with Testcontainers (fires once at the right time, not after cancelling, a date change or deleting the job; two workers send one email; sweep recovers a lost job; scoping); web drawer and Profile tests; extension notification check; E2E: set a reminder in the drawer
+- [x] Docs: `architecture/background-jobs.md`, `apps/worker/CLAUDE.md` (queues, naming, retries), schema, endpoints, environments (`EMAIL_*`, `RESEND_API_KEY`), privacy (Resend as subprocessor), CHANGELOG
+
+Done when: a reminder set in the drawer arrives in Mailpit at 9:00 your time and shows as a Chrome notification, once; cancelling or deleting the job stops it; the integration tests prove both.
+
+Risks:
+
+- BullMQ's delays may not follow a faked clock cleanly. If not, the timing test drives time through the injected `Clock` instead, and the change is reported.
+- Notifications can arrive up to 15 minutes after the email, and only while Chrome is running.
+- Resend sending from a real domain needs an account and DNS records: deployment work (M8), with your approval.
 
 ## M5 – Plans, billing and limits ⏳
 

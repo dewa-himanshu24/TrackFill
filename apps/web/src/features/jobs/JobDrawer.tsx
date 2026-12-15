@@ -19,6 +19,7 @@ import {
 } from './job-form-model.ts';
 import { Field } from './JobForm.tsx';
 import { jobEventsQuery, jobQuery, useDeleteJob, useMoveJob, useUpdateJob } from './queries.ts';
+import { ReminderSection } from './ReminderSection.tsx';
 
 function describeEvent(event: JobEvent): string {
   switch (event.type) {
@@ -40,6 +41,8 @@ function describeEvent(event: JobEvent): string {
           .join(', ')
           .toLowerCase(),
       );
+    case 'reminder-sent':
+      return messages.job.events.reminderSent(event.payload.emailed);
   }
 }
 
@@ -255,6 +258,7 @@ export function JobDrawer({ jobId, onClose }: { jobId: string | undefined; onClo
           <div className="mt-4">
             <StageSelect job={job.data} />
           </div>
+          <ReminderSection key={`reminder-${job.data.id}`} job={job.data} />
           <DetailsForm key={job.data.id} job={job.data} />
           <Timeline jobId={job.data.id} />
           <DeleteJob job={job.data} onDeleted={onClose} />

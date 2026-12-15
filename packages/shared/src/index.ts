@@ -54,6 +54,33 @@ export type {
 } from './jobs.ts';
 export { REDACTED_LOG_PATHS } from './logging.ts';
 export {
+  canTransitionReminder,
+  isValidTimeZone,
+  jobLink,
+  QUEUES,
+  REMINDER_HOUR,
+  REMINDER_JOBS,
+  REMINDER_LIMITS,
+  REMINDER_RETRY,
+  REMINDER_STATUSES,
+  reminderJobId,
+  reminderJobOptions,
+  reminderNotificationListSchema,
+  reminderNotificationSchema,
+  reminderSchema,
+  setReminderInputSchema,
+  timeZoneSchema,
+  updateMeInputSchema,
+} from './reminders.ts';
+export type {
+  Reminder,
+  ReminderNotification,
+  ReminderStatus,
+  SendReminderData,
+  SetReminderInput,
+  UpdateMeInput,
+} from './reminders.ts';
+export {
   CURRENCIES,
   DECLINED_SELF_ID,
   emptyProfile,

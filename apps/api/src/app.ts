@@ -8,7 +8,6 @@ import type { AuthPort, TestAuthPort } from './auth/auth.ts';
 import { registerDocs } from './plugins/docs.ts';
 import { registerErrorHandler } from './plugins/error-handler.ts';
 import { registerSecurity } from './plugins/security.ts';
-import type { UsersRepository } from './repositories/users-repository.ts';
 import {
   registerAuthProviderRoutes,
   registerAuthRoutes,
@@ -24,9 +23,12 @@ import { type ReadinessChecks, registerHealthRoutes } from './routes/health.ts';
 import { registerJobRoutes } from './routes/jobs.ts';
 import { registerMeRoutes } from './routes/me.ts';
 import { registerProfileRoutes } from './routes/profile.ts';
+import { registerReminderRoutes } from './routes/reminders.ts';
+import type { AccountService } from './services/account-service.ts';
 import type { ExtensionAuthService } from './services/extension-auth-service.ts';
 import type { JobsService } from './services/jobs-service.ts';
 import type { ProfileService } from './services/profile-service.ts';
+import type { RemindersService } from './services/reminders-service.ts';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 
@@ -47,7 +49,8 @@ export interface AppDependencies {
   readonly testAuth?: TestAuthPort | undefined;
   readonly jobs: JobsService;
   readonly profile: ProfileService;
-  readonly users: UsersRepository;
+  readonly account: AccountService;
+  readonly reminders: RemindersService;
   readonly extensionAuth: ExtensionAuthService;
 }
 
@@ -94,9 +97,10 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   // Web app and extension (session cookie or extension bearer token).
   await app.register((scope, _options, done) => {
     requireAuthentication(scope, sessionOrBearerAuthenticator(deps.auth, deps.extensionAuth));
-    registerMeRoutes(scope, deps.users);
+    registerMeRoutes(scope, deps.account);
     registerJobRoutes(scope, deps.jobs);
     registerProfileRoutes(scope, deps.profile);
+    registerReminderRoutes(scope, deps.reminders);
     done();
   });
 

@@ -1,4 +1,8 @@
 {
   "extends": "@trackfill/config/tsconfig/node.json",
+  "compilerOptions": {
+    // Temporal ships with Node 26; it computes reminder times across daylight saving (ADR 0017).
+    "lib": ["ES2024", "ESNext.Temporal"]
+  },
   "include": ["src", "test", "*.ts"]
 }

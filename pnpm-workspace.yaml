@@ -13,6 +13,9 @@ allowBuilds:
   cpu-features: false
   ssh2: false
   protobufjs: false
+  # BullMQ (via msgpackr): an optional native decoder; its script only locates the prebuilt binary,
+  # and msgpackr falls back to plain JavaScript without it.
+  msgpackr-extract: false
 
 permissions:
   '@tanstack/react-router':

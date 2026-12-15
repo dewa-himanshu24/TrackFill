@@ -46,6 +46,7 @@ export function fakeJob(overrides: Partial<Job> = {}): Job {
     archivedAt: null,
     createdAt: now,
     updatedAt: now,
+    reminder: null,
     ...overrides,
   } as Job;
 }
