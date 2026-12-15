@@ -1,6 +1,6 @@
 # 0017. Reminders: the database row is the truth, BullMQ delayed jobs wake the worker
 
-Status: Proposed · Date: 2026-12-15
+Status: Accepted · Date: 2026-12-15
 
 ## Context
 
@@ -39,3 +39,8 @@ You chose (2026-12-15):
 - **Poll the database every minute, no delayed jobs**: robust, but PROMPT.md names BullMQ delayed jobs.
 - **Several reminders per job, each with a time**: beyond the brief's 9:00 rule; rejected by you.
 - **A date library (Luxon, date-fns-tz)**: not needed now that `Temporal` ships with Node.
+
+## Notes from building it
+
+- The Drizzle schema and client moved from `apps/api` to `packages/db`, so the worker uses the same tables without importing the API (apps never import apps). Migrations stay in `apps/api/drizzle`.
+- BullMQ job ids can't contain `:`, so they are `<id>-<due time in ms>`.

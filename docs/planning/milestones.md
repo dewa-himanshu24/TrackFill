@@ -260,13 +260,13 @@ Decisions (ADRs 0017–0019):
 
 Tasks:
 
-- [ ] Shared contracts: reminder (date, note, status), set-reminder request, notification list; queue and job name constants; time zone and email setting on the user
-- [ ] API: `reminders` table and migration (plus `users.timezone_set_at`, `users.reminder_emails`); reminders repository; reminder service (set, cancel, reschedule on time zone change, cancel on job delete); `ReminderScheduler` (BullMQ + fake); routes `PUT/DELETE /api/v1/jobs/:id/reminder`, `GET /api/v1/reminders/notifications`, `POST /api/v1/reminders/:id/notified`; `PATCH /api/v1/me` for time zone and email setting
-- [ ] Worker: BullMQ worker and queues, reminder processor (claim, email, mark sent, timeline event), sweep, `EmailSender` (Resend, Mailpit, fake), templates, kill switch and quota, retries with backoff and jitter, clean shutdown
-- [ ] Web: reminder section in the card drawer (date, note, cancel), reminder shown on cards, time zone detection after sign-in, time zone picker and email setting on the Profile page; loading, empty and error states
-- [ ] Extension: `notifications` permission, 15-minute alarm and startup check, show once and mark shown, click opens the job
-- [ ] Tests: 9:00 across zones and daylight saving, state machine, claim, kill switch, quota and setting, template escaping, Resend and Mailpit with MSW; integration with Testcontainers (fires once at the right time, not after cancelling, a date change or deleting the job; two workers send one email; sweep recovers a lost job; scoping); web drawer and Profile tests; extension notification check; E2E: set a reminder in the drawer
-- [ ] Docs: `architecture/background-jobs.md`, `apps/worker/CLAUDE.md` (queues, naming, retries), schema, endpoints, environments (`EMAIL_*`, `RESEND_API_KEY`), privacy (Resend as subprocessor), CHANGELOG
+- [x] Shared contracts: reminder (date, note, status), set-reminder request, notification list; queue and job name constants; time zone and email setting on the user
+- [x] API: `reminders` table and migration (plus `users.timezone_set_at`, `users.reminder_emails`); reminders repository; reminder service (set, cancel, reschedule on time zone change, cancel on job delete); `ReminderScheduler` (BullMQ + fake); routes `PUT/DELETE /api/v1/jobs/:id/reminder`, `GET /api/v1/reminders/notifications`, `POST /api/v1/reminders/:id/notified`; `PATCH /api/v1/me` for time zone and email setting
+- [x] Worker: BullMQ worker and queues, reminder processor (claim, email, mark sent, timeline event), sweep, `EmailSender` (Resend, Mailpit, fake), templates, kill switch and quota, retries with backoff and jitter, clean shutdown
+- [x] Web: reminder section in the card drawer (date, note, cancel), reminder shown on cards, time zone detection after sign-in, time zone picker and email setting on the Profile page; loading, empty and error states
+- [x] Extension: `notifications` permission, 15-minute alarm and startup check, show once and mark shown, click opens the job
+- [x] Tests: 9:00 across zones and daylight saving, state machine, claim, kill switch, quota and setting, template escaping, Resend and Mailpit with an injected fake `fetch` (no MSW needed); integration with Testcontainers (fires once at the right time, not after cancelling, a date change or deleting the job; two workers send one email; sweep recovers a lost job; scoping); web drawer and Profile tests; extension notification check; E2E: set a reminder in the drawer
+- [x] Docs: `architecture/background-jobs.md`, `apps/worker/CLAUDE.md` (queues, naming, retries), schema, endpoints, environments (`EMAIL_*`, `RESEND_API_KEY`), privacy (Resend as subprocessor), CHANGELOG
 
 Done when: a reminder set in the drawer arrives in Mailpit at 9:00 your time and shows as a Chrome notification, once; cancelling or deleting the job stops it; the integration tests prove both.
 

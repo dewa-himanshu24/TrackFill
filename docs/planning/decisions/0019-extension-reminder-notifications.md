@@ -1,6 +1,6 @@
 # 0019. Chrome reminder notifications: the extension checks every 15 minutes
 
-Status: Proposed · Date: 2026-12-15
+Status: Accepted · Date: 2026-12-15
 
 ## Context
 
@@ -18,3 +18,7 @@ PROMPT.md §3.6 asks for a Chrome notification when a reminder is due, if the ex
 
 - **Push via Firebase Cloud Messaging**: instant, but needs a Firebase project and keys, and more to test.
 - **Notifications from the web app (Web Push)**: only works with a service worker and permission in the web app, not the extension the brief names.
+
+## Notes from building it
+
+- The notification id is `reminder:<reminder id>:<job id>`, so a click opens the job without stored state (the service worker stays stateless).

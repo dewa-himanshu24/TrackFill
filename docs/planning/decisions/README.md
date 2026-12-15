@@ -21,6 +21,6 @@ A decision is changed by adding a new ADR that supersedes the old one, not by ed
 | [0014](0014-profile-field-encryption.md)          | Profile field encryption with AES-256-GCM and versioned keys          | Accepted               |
 | [0015](0015-resume-storage.md)                    | Résumé storage: private bucket, uploads through the API               | Accepted               |
 | [0016](0016-autofill.md)                          | Autofill: scored field matching, fill on click, per-site button       | Accepted               |
-| [0017](0017-reminder-scheduling.md)               | Reminders: database row as truth, BullMQ delayed jobs wake the worker | Proposed               |
-| [0018](0018-email-delivery.md)                    | Email: one sender interface, Resend in production, Mailpit locally    | Proposed               |
-| [0019](0019-extension-reminder-notifications.md)  | Chrome reminder notifications: the extension checks every 15 minutes  | Proposed               |
+| [0017](0017-reminder-scheduling.md)               | Reminders: database row as truth, BullMQ delayed jobs wake the worker | Accepted               |
+| [0018](0018-email-delivery.md)                    | Email: one sender interface, Resend in production, Mailpit locally    | Accepted               |
+| [0019](0019-extension-reminder-notifications.md)  | Chrome reminder notifications: the extension checks every 15 minutes  | Accepted               |

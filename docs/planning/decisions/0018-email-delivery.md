@@ -1,6 +1,6 @@
 # 0018. Email: one sender interface, Resend in production, Mailpit locally
 
-Status: Proposed · Date: 2026-12-15
+Status: Accepted · Date: 2026-12-15
 
 ## Context
 
