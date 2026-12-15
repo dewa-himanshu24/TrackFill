@@ -2,6 +2,8 @@ import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 
 import { createExtensionApi } from '../lib/api.ts';
+import { chromeFillPorts } from '../lib/autofill/chrome-ports.ts';
+import { forgetFillButtonSites } from '../lib/autofill/fill-sites.ts';
 import { createBackgroundHandlers } from '../lib/background-handlers.ts';
 import { WEB_ORIGIN } from '../lib/env.ts';
 import { requestSchema } from '../lib/protocol.ts';
@@ -30,13 +32,17 @@ export default defineBackground(() => {
     api,
     queue: queueItem,
     webOrigin: WEB_ORIGIN,
+    fill: {
+      ...chromeFillPorts,
+      tabUrl: async (tabId) => (await browser.tabs.get(tabId)).url,
+    },
   });
 
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (sender.id !== browser.runtime.id) return false;
     const request = requestSchema.safeParse(message);
     if (!request.success) return false;
-    void handlers.handle(request.data).then(sendResponse);
+    void handlers.handle(request.data, sender).then(sendResponse);
     return true;
   });
 
@@ -44,6 +50,11 @@ export default defineBackground(() => {
   browser.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
     void handlers.handleExternal(message, sender.origin).then(sendResponse);
     return true;
+  });
+
+  // A site whose permission the user removed loses its Fill button too.
+  browser.permissions.onRemoved.addListener((removed) => {
+    void forgetFillButtonSites(browser.scripting, removed.origins ?? []);
   });
 
   // Periodic sync of saves queued while offline.

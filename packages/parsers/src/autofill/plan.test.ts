@@ -2,7 +2,7 @@ import { emptyProfile, lakhsToMoney, type Profile } from '@trackfill/shared';
 import { describe, expect, it } from 'vitest';
 
 import { htmlDocument } from '../testing/dom.ts';
-import { planFill } from './plan.ts';
+import { looksLikeApplicationForm, planFill } from './plan.ts';
 
 const profile: Profile = {
   ...emptyProfile('IN'),
@@ -75,5 +75,18 @@ describe('planFill', () => {
     expect(planFill(htmlDocument(form), withResume).items.map((item) => item.field)).toContain(
       'resume',
     );
+  });
+});
+
+describe('looksLikeApplicationForm', () => {
+  it('needs three empty fields that mean something', () => {
+    expect(looksLikeApplicationForm(htmlDocument(form))).toBe(true);
+    expect(
+      looksLikeApplicationForm(
+        htmlDocument(
+          '<form><label>Search <input></label><label>Email <input type="email"></label></form>',
+        ),
+      ),
+    ).toBe(false);
   });
 });

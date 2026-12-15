@@ -98,9 +98,12 @@ function autocompleteTokens(element: Element): string[] {
 export function describeControl(element: Element): ControlDescriptor | null {
   const kind = controlKind(element);
   if (kind === null) return null;
-  const grouped = kind === 'radio' || kind === 'checkbox';
+  // A radio's own label is an answer ("Yes"); the question is its group's. A checkbox's label is
+  // its question ("I am willing to relocate"), and it may sit in a group too.
+  const radio = kind === 'radio';
+  const grouped = radio || kind === 'checkbox';
   const raw: [TextSource, string][] = [
-    ['label', grouped ? '' : labelText(element)],
+    ['label', radio ? '' : labelText(element)],
     ['question', grouped ? questionText(element) : ''],
     ['aria', ariaText(element)],
     ['placeholder', element.getAttribute('placeholder') ?? ''],

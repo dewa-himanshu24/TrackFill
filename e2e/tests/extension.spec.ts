@@ -133,3 +133,97 @@ test('signing out on the web disconnects the extension', async ({
   await panel.getByRole('button', { name: 'Read this page' }).click();
   await expect(panel.getByRole('heading', { name: 'Connect your account' })).toBeVisible();
 });
+
+/** Accepts the data notice in the panel and connects the extension through the web app. */
+async function connect(context: BrowserContext, panel: Page): Promise<void> {
+  await panel.getByRole('button', { name: 'I agree' }).click();
+  const web = await context.newPage();
+  await web.goto('/connect-extension');
+  await web.getByRole('button', { name: 'Connect extension' }).click();
+  await expect(panel.getByRole('heading', { name: 'Save this job' })).toBeVisible();
+  await web.close();
+}
+
+/** A made-up profile, saved through the API with the web session. */
+async function saveProfile(context: BrowserContext): Promise<void> {
+  const headers = { origin: WEB_URL };
+  const profile = await context.request.put('/api/v1/profile', {
+    headers,
+    data: {
+      country: 'IN',
+      fullName: 'Asha Rao',
+      email: 'asha.rao@example.com',
+      phone: '+91 90000 00000',
+      city: 'Pune',
+      linkedinUrl: 'https://www.linkedin.com/in/asha-rao-example',
+      githubUrl: null,
+      portfolioUrl: null,
+      yearsOfExperience: 4,
+      skills: ['Kubernetes'],
+      india: {
+        currentCtc: { amountMinor: '120000000', currency: 'INR' },
+        expectedCtc: null,
+        noticePeriodDays: 30,
+        preferredCities: ['Pune'],
+      },
+      us: {
+        desiredSalary: null,
+        workAuthorization: null,
+        needsSponsorship: null,
+        willingToRelocate: null,
+        selfId: {
+          gender: 'decline',
+          ethnicity: 'decline',
+          veteran: 'decline',
+          disability: 'decline',
+        },
+      },
+    },
+  });
+  expect(profile.ok(), await profile.text()).toBe(true);
+  const resume = await context.request.put('/api/v1/profile/resume', {
+    headers: { ...headers, 'content-type': 'application/pdf', 'x-file-name': 'Asha%20Rao.pdf' },
+    data: Buffer.from('%PDF-1.4\n%fake résumé for tests\n'),
+  });
+  expect(resume.ok(), await resume.text()).toBe(true);
+}
+
+test('fills an application form from the profile and never submits it', async ({
+  context,
+  worker,
+  extensionId,
+}, testInfo) => {
+  await signIn(context, testInfo.title);
+  await saveProfile(context);
+  const panel = await openPanel(context, extensionId);
+  await connect(context, panel);
+
+  const form = await context.newPage();
+  const formUrl = `${PAGES_URL}/application-form.html`;
+  await form.goto(formUrl);
+  await focusTab(worker, formUrl);
+  await panel.getByRole('button', { name: 'Fill this form' }).click();
+  await expect(
+    panel.getByRole('status').filter({ hasText: /Filled 8 of 9 fields/u }),
+  ).toBeVisible();
+
+  await expect(form.getByLabel('Full name *')).toHaveValue('Asha Rao');
+  await expect(form.getByLabel('Email *')).toHaveValue('asha.rao@example.com');
+  await expect(form.getByLabel('Mobile number')).toHaveValue('+91 90000 00000');
+  await expect(form.getByLabel('LinkedIn profile')).toHaveValue(
+    'https://www.linkedin.com/in/asha-rao-example',
+  );
+  await expect(form.getByLabel('Total experience')).toHaveValue('3-5');
+  await expect(form.getByLabel('Current CTC (LPA)')).toHaveValue('12');
+  await expect(form.getByLabel('Notice period')).toHaveValue('30');
+  // This package has no DOM typings, so the file input is typed by hand.
+  const resumeName = await form
+    .getByLabel('Resume')
+    .evaluate((input) => (input as { files: { name: string }[] | null }).files?.[0]?.name);
+  expect(resumeName).toBe('Asha Rao.pdf');
+  await expect(form.getByLabel('Why do you want to join us?')).toHaveValue('');
+  // Every filled field is outlined, and the form was never submitted.
+  await expect(form.locator('[data-trackfill-filled]')).toHaveCount(8);
+  await expect(form.locator('#submitted')).toBeHidden();
+  expect(form.url()).toBe(formUrl);
+});

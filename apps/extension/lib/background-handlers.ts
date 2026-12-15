@@ -1,10 +1,11 @@
 import { type ConnectReply, connectMessageSchema, type CreateJobInput } from '@trackfill/shared';
 
 import type { ExtensionApi } from './api.ts';
+import { fillTab, type FillPorts } from './autofill/fill-tab.ts';
 import { NoConsentError, OfflineError } from './errors.ts';
 import { failureReason } from './failure.ts';
 import { toCreateJobInput } from './job-input.ts';
-import type { ExtensionRequest, MarkAppliedReply, PageSaveReply } from './protocol.ts';
+import type { ExtensionRequest, FillReply, MarkAppliedReply, PageSaveReply } from './protocol.ts';
 import { flushQueue, saveOrQueue } from './queue.ts';
 import type { QueuedSave, Store } from './storage.ts';
 import type { TokenManager } from './tokens.ts';
@@ -12,6 +13,10 @@ import type { TokenManager } from './tokens.ts';
 interface BackgroundDependencies {
   readonly tokens: TokenManager;
   readonly api: ExtensionApi;
+  readonly fill: FillPorts & {
+    /** The tab's current URL, to refuse pages autofill never touches. */
+    tabUrl(tabId: number): Promise<string | undefined>;
+  };
   readonly queue: Store<QueuedSave[]>;
   readonly webOrigin: string;
 }
@@ -60,10 +65,28 @@ async function markApplied(deps: Deps, jobId: string): Promise<MarkAppliedReply>
   }
 }
 
+/** Who sent a message: the in-page button's tab, or nothing for the popup and side panel. */
+export interface MessageSender {
+  readonly tab?: { readonly id?: number | undefined } | undefined;
+}
+
+async function fillForm(
+  deps: Deps,
+  request: Extract<ExtensionRequest, { type: 'fill-form' }>,
+  sender: MessageSender,
+): Promise<FillReply> {
+  const tabId = request.tabId ?? sender.tab?.id;
+  if (tabId === undefined) return { kind: 'unsupported' };
+  return fillTab(
+    { api: deps.api, ports: deps.fill },
+    { id: tabId, url: await deps.fill.tabUrl(tabId) },
+  );
+}
+
 /** The background service worker's logic, free of `chrome.*` so it can be tested directly. */
 export function createBackgroundHandlers(deps: Deps) {
   return {
-    async handle(request: ExtensionRequest): Promise<unknown> {
+    async handle(request: ExtensionRequest, sender: MessageSender = {}): Promise<unknown> {
       switch (request.type) {
         case 'access-token':
           try {
@@ -87,6 +110,8 @@ export function createBackgroundHandlers(deps: Deps) {
           return saveFromPage(deps, request);
         case 'mark-applied':
           return markApplied(deps, request.jobId);
+        case 'fill-form':
+          return fillForm(deps, request, sender);
       }
     },
 

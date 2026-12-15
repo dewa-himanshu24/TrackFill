@@ -2,6 +2,7 @@ import { messages } from '../lib/messages.ts';
 import { CONSENT_VERSION, consentItem, tokensItem } from '../lib/storage.ts';
 import { ConnectScreen } from './ConnectScreen.tsx';
 import { ConsentScreen } from './ConsentScreen.tsx';
+import { FillCard } from './FillCard.tsx';
 import { Footer } from './Footer.tsx';
 import { SaveScreen } from './SaveScreen.tsx';
 import { type Services, ServicesContext } from './services.ts';
@@ -35,6 +36,7 @@ export function App({ services, surface }: { services: Services; surface: 'popup
         {screen === 'save' ? (
           <>
             <SaveScreen readOnOpen={surface === 'popup'} />
+            <FillCard />
             <Footer />
           </>
         ) : null}

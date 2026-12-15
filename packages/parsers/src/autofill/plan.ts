@@ -89,3 +89,24 @@ export function planFill(
   }
   return { items, fillable };
 }
+
+const MIN_FORM_FIELDS = 3;
+
+/**
+ * Whether the page has something worth filling: at least three empty, visible controls that match a
+ * profile field for either country. Decides whether the per-site Fill button shows (ADR 0016).
+ */
+export function looksLikeApplicationForm(
+  root: ParentNode,
+  isVisible: (element: Element) => boolean = () => true,
+): boolean {
+  let matched = 0;
+  for (const { control, group } of questions(root)) {
+    const descriptor = describeControl(control);
+    if (descriptor === null || !usable(control, isVisible) || hasValue(control, group)) continue;
+    if (matchControl(descriptor, 'IN') !== null || matchControl(descriptor, 'US') !== null)
+      matched += 1;
+    if (matched >= MIN_FORM_FIELDS) return true;
+  }
+  return false;
+}

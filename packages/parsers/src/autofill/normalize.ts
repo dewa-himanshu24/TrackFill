@@ -15,6 +15,7 @@ export function normalizeLabel(
     options.splitCamelCase === true ? value.replace(/([a-z])([A-Z])/gu, '$1 $2') : value;
   return words
     .toLowerCase()
+    .replace(/['’]s\b/gu, '')
     .replace(/['’]/gu, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .replace(NOISE, ' ')
