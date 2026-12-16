@@ -26,6 +26,16 @@ function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
+/** An amount in minor units (paise, cents) in its currency, e.g. ₹249 or $9. */
+export function formatMoney(money: { amountMinor: string; currency: string }): string {
+  const amount = Number(money.amountMinor) / 100;
+  return new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency: money.currency,
+    maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+  }).format(amount);
+}
+
 /** A calendar date (YYYY-MM-DD) as the user reads it, without shifting it across time zones. */
 export function formatLocalDate(date: string): string {
   const [year = 1970, month = 1, day = 1] = date.split('-').map(Number);

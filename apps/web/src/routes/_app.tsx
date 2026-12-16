@@ -25,6 +25,14 @@ export const Route = createFileRoute('/_app')({
 const navLink =
   'rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-700';
 
+const NAV = [
+  { to: '/board', label: messages.nav.board },
+  { to: '/jobs', label: messages.nav.list },
+  { to: '/profile', label: messages.nav.profile },
+  { to: '/connect-extension', label: messages.nav.extension },
+  { to: '/billing', label: messages.nav.billing },
+] as const;
+
 function AppLayout() {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -43,34 +51,16 @@ function AppLayout() {
       <header className="flex items-center gap-4 border-b border-slate-200 px-4 py-2">
         <span className="font-semibold text-teal-800">{messages.appName}</span>
         <nav aria-label={messages.nav.main} className="flex gap-1">
-          <Link
-            to="/board"
-            className={navLink}
-            activeProps={{ 'aria-current': 'page', className: 'bg-slate-100' }}
-          >
-            {messages.nav.board}
-          </Link>
-          <Link
-            to="/jobs"
-            className={navLink}
-            activeProps={{ 'aria-current': 'page', className: 'bg-slate-100' }}
-          >
-            {messages.nav.list}
-          </Link>
-          <Link
-            to="/profile"
-            className={navLink}
-            activeProps={{ 'aria-current': 'page', className: 'bg-slate-100' }}
-          >
-            {messages.nav.profile}
-          </Link>
-          <Link
-            to="/connect-extension"
-            className={navLink}
-            activeProps={{ 'aria-current': 'page', className: 'bg-slate-100' }}
-          >
-            {messages.nav.extension}
-          </Link>
+          {NAV.map(({ to, label }) => (
+            <Link
+              key={to}
+              to={to}
+              className={navLink}
+              activeProps={{ 'aria-current': 'page', className: 'bg-slate-100' }}
+            >
+              {label}
+            </Link>
+          ))}
         </nav>
         <div className="ml-auto flex items-center gap-3 text-sm text-slate-600">
           <span>{me.data?.name}</span>

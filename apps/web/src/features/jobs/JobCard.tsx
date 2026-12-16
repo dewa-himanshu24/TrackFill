@@ -26,6 +26,9 @@ export const JobCardContent = memo(function JobCardContent({ job }: { job: Job }
       <p className="mt-1 text-xs text-slate-500">
         {job.location === null ? when : `${job.location} · ${when}`}
       </p>
+      {job.readOnly ? (
+        <p className="mt-1 text-xs font-medium text-amber-800">{messages.billing.readOnlyCard}</p>
+      ) : null}
       {job.reminder === null ? null : (
         <p className="mt-1 text-xs font-medium text-teal-800">
           {messages.reminder.onCard(formatLocalDate(job.reminder.dueDate))}
@@ -34,6 +37,14 @@ export const JobCardContent = memo(function JobCardContent({ job }: { job: Job }
     </div>
   );
 });
+
+function LockIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 fill-current">
+      <path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z" />
+    </svg>
+  );
+}
 
 function GripIcon() {
   return (
@@ -61,7 +72,7 @@ export function JobCard({ job }: { job: Job }) {
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: job.id, data: { stage: job.stage } });
+  } = useSortable({ id: job.id, data: { stage: job.stage }, disabled: job.readOnly });
 
   return (
     <li
@@ -70,16 +81,25 @@ export function JobCard({ job }: { job: Job }) {
       className={`flex gap-2 rounded-md border border-slate-200 bg-white p-3 shadow-sm ${isDragging ? 'opacity-40' : ''}`}
       data-testid="job-card"
     >
-      <button
-        type="button"
-        ref={setActivatorNodeRef}
-        {...attributes}
-        {...listeners}
-        aria-label={messages.board.dragHandle(job.title)}
-        className="-ml-1 flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-teal-700 active:cursor-grabbing"
-      >
-        <GripIcon />
-      </button>
+      {job.readOnly ? (
+        <span
+          title={messages.billing.readOnlyJob}
+          className="-ml-1 flex h-8 w-6 shrink-0 items-center justify-center text-amber-700"
+        >
+          <LockIcon />
+        </span>
+      ) : (
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          {...attributes}
+          {...listeners}
+          aria-label={messages.board.dragHandle(job.title)}
+          className="-ml-1 flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-teal-700 active:cursor-grabbing"
+        >
+          <GripIcon />
+        </button>
+      )}
       <JobCardContent job={job} />
     </li>
   );

@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { z } from 'zod';
 
 import { JobDrawer } from '../../features/jobs/JobDrawer.tsx';
+import { PlanBanner } from '../../features/billing/PlanBanner.tsx';
 import { JobList } from '../../features/jobs/JobList.tsx';
 import { messages } from '../../i18n/messages.ts';
 import type { JobListFilters } from '../../lib/api.ts';
@@ -37,6 +38,7 @@ function JobsPage() {
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
       <h1 className="px-4 pt-4 text-xl font-semibold">{messages.list.title}</h1>
+      <PlanBanner />
       <JobList filters={filters} onFiltersChange={setFilters} />
       <JobDrawer
         jobId={openJobId}

@@ -4,12 +4,15 @@
  * (shared zod schemas) but none of its storage rules beyond what the UI needs.
  */
 import {
+  type BillingSummary,
   type CurrentUser,
+  type Invoice,
   emptyProfile,
   type Job,
   type JobEvent,
   type JobStage,
   orderKeyBetween,
+  PLAN_LIMITS,
   PROBLEM_TYPES,
   type Profile,
 } from '@trackfill/shared';
@@ -24,6 +27,21 @@ export interface FakeServer {
   signedIn: boolean;
   /** Paths (method + path prefix, e.g. "POST /api/v1/jobs/") that answer with this status. */
   readonly failures: Map<string, number>;
+  /** What GET /api/v1/billing returns; a free user's usage is counted from `jobs`. */
+  billing: Omit<BillingSummary, 'activeJobs'>;
+  invoices: Invoice[];
+}
+
+/** Where the fake checkout "redirects"; tests stub navigation. */
+export const FAKE_CHECKOUT_URL = 'https://checkout.test/pay/sub_fake1';
+
+function billingOf(server: FakeServer): BillingSummary {
+  const limit = PLAN_LIMITS.free.activeJobs ?? 0;
+  const count = server.jobs.filter((job) => job.stage !== 'archived').length;
+  return {
+    ...server.billing,
+    activeJobs: server.billing.plan === 'pro' ? null : { count, limit },
+  };
 }
 
 const NOW = '2026-12-01T10:00:00.000Z';
@@ -191,6 +209,14 @@ const routes: [string, RegExp, Handler][] = [
     'POST',
     /^\/api\/v1\/jobs$/u,
     (server, _match, body) => {
+      const usage = billingOf(server).activeJobs;
+      if (usage !== null && usage.count >= usage.limit) {
+        return json(403, {
+          type: PROBLEM_TYPES.planLimit,
+          title: 'Free plan limit reached',
+          status: 403,
+        });
+      }
       const last = server.jobs.filter((job) => job.stage === 'saved').at(-1);
       const job = fakeJob({
         ...(body as Partial<Job>),
@@ -307,6 +333,25 @@ routes.push(
   ],
 );
 
+routes.push(
+  ['GET', /^\/api\/v1\/billing$/u, (server) => json(200, billingOf(server))],
+  ['POST', /^\/api\/v1\/billing\/checkout$/u, () => json(201, { url: FAKE_CHECKOUT_URL })],
+  [
+    'POST',
+    /^\/api\/v1\/billing\/cancel$/u,
+    (server) => {
+      const subscription = server.billing.subscription;
+      if (subscription === null) return problem(409, 'Nothing to cancel');
+      server.billing = {
+        ...server.billing,
+        subscription: { ...subscription, cancelAtPeriodEnd: true },
+      };
+      return json(200, billingOf(server));
+    },
+  ],
+  ['GET', /^\/api\/v1\/billing\/invoices$/u, (server) => json(200, { items: server.invoices })],
+);
+
 const PUBLIC = new Set(['/api/v1/auth/providers', '/api/v1/test/sign-in']);
 
 /** The one-time code the fake server hands out for connecting the extension. */
@@ -331,7 +376,13 @@ function handle(
 }
 
 export function createFakeServer(
-  options: { jobs?: Job[]; signedIn?: boolean; profile?: Profile; me?: Partial<CurrentUser> } = {},
+  options: {
+    jobs?: Job[];
+    signedIn?: boolean;
+    profile?: Profile;
+    me?: Partial<CurrentUser>;
+    billing?: Partial<FakeServer['billing']>;
+  } = {},
 ): FakeServer {
   const server: FakeServer = {
     jobs: options.jobs ?? [],
@@ -340,6 +391,8 @@ export function createFakeServer(
     requests: [],
     signedIn: options.signedIn ?? true,
     failures: new Map(),
+    billing: { plan: 'free', country: 'IN', subscription: null, ...options.billing },
+    invoices: [],
     fetch: (input, init) => {
       const href =
         typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
