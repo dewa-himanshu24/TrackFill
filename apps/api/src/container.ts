@@ -19,6 +19,7 @@ import { generateId } from './ids.ts';
 import { createBullReminderScheduler } from './reminder-scheduler.ts';
 import { createExtensionTokensRepository } from './repositories/extension-tokens-repository.ts';
 import { createJobsUnitOfWork } from './repositories/jobs-repository.ts';
+import { hasPro } from './repositories/plan-queries.ts';
 import { createProfilesRepository } from './repositories/profiles-repository.ts';
 import { createRemindersUnitOfWork } from './repositories/reminders-repository.ts';
 import { createUsersRepository } from './repositories/users-repository.ts';
@@ -88,6 +89,7 @@ function createReminderParts(env: ApiEnv, db: Database, logger: FastifyBaseLogge
     users: createUsersRepository(db),
     reminders,
     clock: systemClock,
+    hasPro: (userId, now) => hasPro(db, userId, now),
   });
   return { scheduler, reminders, account };
 }

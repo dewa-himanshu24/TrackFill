@@ -22,6 +22,7 @@ import type {
   RemindersRepository,
   RemindersUnitOfWork,
 } from '../repositories/reminders-repository.ts';
+import { assertEditable } from './job-access.ts';
 import { toReminderDto } from './reminder-dto.ts';
 
 export interface RemindersServiceDependencies {
@@ -51,7 +52,9 @@ async function queue(
 }
 
 async function requireJob(repository: RemindersRepository, userId: UserId, jobId: string) {
-  if (!(await repository.jobExists(userId, jobId))) throw new NotFoundError('Job not found');
+  const job = await repository.job(userId, jobId);
+  if (job === undefined) throw new NotFoundError('Job not found');
+  return job;
 }
 
 /** Cancels the job's pending reminder; refuses one that the worker is sending right now. */
@@ -87,7 +90,9 @@ async function setReminder(
 ): Promise<Reminder> {
   const { dueDate, note } = setReminderInputSchema.parse(input);
   const { previous, row } = await deps.unitOfWork(async (repository) => {
-    await requireJob(repository, userId, jobId);
+    const job = await requireJob(repository, userId, jobId);
+    // Setting a reminder changes the job; cancelling one is always allowed (ADR 0020).
+    assertEditable(await repository.access(userId, deps.clock.now()), job);
     const timeZone = (await repository.timeZone(userId)) ?? 'Asia/Kolkata';
     const dueAt = dueAtFor(deps, dueDate, timeZone);
     const now = deps.clock.now();

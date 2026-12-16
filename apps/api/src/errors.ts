@@ -53,3 +53,19 @@ export class ConflictError extends AppError {
   readonly type = PROBLEM_TYPES.conflict;
   readonly title = 'Conflict';
 }
+
+/** A free-plan limit was reached (ADR 0020). */
+export class PlanLimitError extends AppError {
+  override name = 'PlanLimitError';
+  readonly status = 403;
+  readonly type = PROBLEM_TYPES.planLimit;
+  readonly title = 'Free plan limit reached';
+}
+
+/** The job is over the free limit after a downgrade: only archive and delete are allowed. */
+export class JobReadOnlyError extends AppError {
+  override name = 'JobReadOnlyError';
+  readonly status = 403;
+  readonly type = PROBLEM_TYPES.jobReadOnly;
+  readonly title = 'This job is read-only on the free plan';
+}

@@ -51,6 +51,7 @@ export function fakeJob(overrides: Partial<Job> = {}): Job {
     createdAt: NOW,
     updatedAt: NOW,
     reminder: null,
+    readOnly: false,
     ...overrides,
   } as Job;
 }

@@ -33,6 +33,8 @@ import type {
 } from '../repositories/jobs-repository.ts';
 import { decodeCursor, encodeCursor } from './job-cursor.ts';
 import { companySearchWord, isSimilarJob } from './job-similarity.ts';
+import type { JobAccess } from '../repositories/plan-queries.ts';
+import { assertCanAddActive, assertCanMove, assertEditable, isReadOnly } from './job-access.ts';
 import { toReminderDto } from './reminder-dto.ts';
 
 export interface JobsServiceDependencies {
@@ -64,7 +66,7 @@ export function hashJobUrl(url: string): string {
   return createHash('sha256').update(normalizeJobUrl(url)).digest('hex');
 }
 
-function toJobDto(row: JobRow, reminder: ActiveReminderRow | undefined): Job {
+function toJobDto(row: JobRow, reminder: ActiveReminderRow | undefined, access: JobAccess): Job {
   return {
     id: jobIdSchema.parse(row.id),
     source: row.source,
@@ -83,26 +85,30 @@ function toJobDto(row: JobRow, reminder: ActiveReminderRow | undefined): Job {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     reminder: reminder === undefined ? null : toReminderDto(reminder),
+    readOnly: isReadOnly(access, row),
   };
 }
 
-/** Job responses with each job's active reminder, read in the same transaction. */
+/** Job responses with each job's active reminder and plan access, read in one transaction. */
 async function withReminders(
   repository: JobsRepository,
   userId: UserId,
   rows: readonly JobRow[],
+  now: Date,
 ): Promise<Job[]> {
   const reminders = await repository.activeReminders(
     userId,
     rows.map((row) => row.id),
   );
+  const access = await repository.access(userId, now);
   const byJob = new Map(reminders.map((reminder) => [reminder.jobId, reminder]));
-  return rows.map((row) => toJobDto(row, byJob.get(row.id)));
+  return rows.map((row) => toJobDto(row, byJob.get(row.id), access));
 }
 
-async function withReminder(repository: JobsRepository, userId: UserId, row: JobRow) {
-  const [reminder] = await repository.activeReminders(userId, [row.id]);
-  return toJobDto(row, reminder);
+async function withReminder(repository: JobsRepository, userId: UserId, row: JobRow, now: Date) {
+  const [job] = await withReminders(repository, userId, [row], now);
+  if (job === undefined) throw new NotFoundError('Job not found');
+  return job;
 }
 
 /** Drops keys whose value is undefined, so a patch only touches the fields the client sent. */
@@ -159,11 +165,13 @@ async function insertJob(
     if (urlHash !== null) {
       const existing = await repository.findByUrlHash(userId, urlHash);
       if (existing !== undefined) {
-        return { job: await withReminder(repository, userId, existing), duplicate: true };
+        const job = await withReminder(repository, userId, existing, deps.clock.now());
+        return { job, duplicate: true };
       }
     }
 
     const now = deps.clock.now();
+    if (input.stage !== 'archived') assertCanAddActive(await repository.access(userId, now));
     const first = await repository.firstPosition(userId, input.stage);
     const row = await repository.insertUnlessDuplicate({
       ...newJobValues(input, now),
@@ -182,7 +190,7 @@ async function insertJob(
       payload: { stage: row.stage, source: row.source },
       createdAt: now,
     });
-    return { job: toJobDto(row, undefined), duplicate: false };
+    return { job: await withReminder(repository, userId, row, now), duplicate: false };
   });
 }
 
@@ -218,7 +226,7 @@ async function createJob(
 
 async function getJob(deps: Deps, userId: UserId, id: string): Promise<Job> {
   return deps.unitOfWork(async (repository) =>
-    withReminder(repository, userId, await requireJob(repository, userId, id)),
+    withReminder(repository, userId, await requireJob(repository, userId, id), deps.clock.now()),
   );
 }
 
@@ -237,7 +245,7 @@ async function listJobs(deps: Deps, userId: UserId, query: ListJobsQuery): Promi
     const page = rows.slice(0, query.limit);
     const last = page.at(-1);
     return {
-      items: await withReminders(repository, userId, page),
+      items: await withReminders(repository, userId, page, deps.clock.now()),
       nextCursor:
         rows.length > query.limit && last !== undefined ? encodeCursor(query.sort, last) : null,
     };
@@ -253,6 +261,7 @@ async function updateJob(
   return deps.unitOfWork(async (repository) => {
     const current = await requireJob(repository, userId, id);
     const now = deps.clock.now();
+    assertEditable(await repository.access(userId, now), current);
     const patch: JobPatch = { ...definedOnly(input), updatedAt: now };
     if (input.url !== undefined) {
       patch.urlHash = input.url === null ? null : hashJobUrl(input.url);
@@ -277,7 +286,7 @@ async function updateJob(
         createdAt: now,
       });
     }
-    return withReminder(repository, userId, row);
+    return withReminder(repository, userId, row, now);
   });
 }
 
@@ -310,6 +319,7 @@ async function moveJob(deps: Deps, userId: UserId, id: string, input: MoveJobInp
     await repository.lockBoard(userId);
     const current = await requireJob(repository, userId, id);
     const now = deps.clock.now();
+    assertCanMove(await repository.access(userId, now), current, input.stage);
     const patch: JobPatch = {
       position: await positionFor(repository, userId, id, input),
       updatedAt: now,
@@ -333,7 +343,7 @@ async function moveJob(deps: Deps, userId: UserId, id: string, input: MoveJobInp
     return {
       row: updated,
       from: current.stage,
-      job: await withReminder(repository, userId, updated),
+      job: await withReminder(repository, userId, updated, now),
     };
   });
 
@@ -383,7 +393,8 @@ async function lookupJob(
     if (query.url !== undefined) {
       const exact = await repository.findByUrlHash(userId, hashJobUrl(query.url));
       if (exact !== undefined) {
-        return { match: { kind: 'url', job: await withReminder(repository, userId, exact) } };
+        const job = await withReminder(repository, userId, exact, deps.clock.now());
+        return { match: { kind: 'url', job } };
       }
     }
     const { company, title } = query;
@@ -392,7 +403,8 @@ async function lookupJob(
     const candidates = await repository.findByCompanyWord(userId, word, SIMILAR_CANDIDATES);
     const similar = candidates.find((row) => isSimilarJob(row, { company, title }));
     if (similar === undefined) return { match: null };
-    return { match: { kind: 'similar', job: await withReminder(repository, userId, similar) } };
+    const job = await withReminder(repository, userId, similar, deps.clock.now());
+    return { match: { kind: 'similar', job } };
   });
 }
 

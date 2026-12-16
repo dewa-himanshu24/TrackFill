@@ -18,11 +18,24 @@ function setup(row = userRow(alice)) {
         return Promise.resolve();
       },
     },
+    hasPro: (id, now) => {
+      const end = harness.store.proUntil.get(id);
+      return Promise.resolve(end !== undefined && end > now);
+    },
   });
-  return { account, users, changes, clock: harness.clock };
+  return { account, users, changes, clock: harness.clock, proUntil: harness.store.proUntil };
 }
 
 describe('account service', () => {
+  it('reports Pro only while a paid period is running', async () => {
+    const { account, proUntil, clock } = setup(userRow(alice, { plan: 'pass' }));
+    expect((await account.get(alice)).plan).toBe('free');
+    proUntil.set(alice, new Date(clock.now().getTime() + 60_000));
+    expect((await account.get(alice)).plan).toBe('pro');
+    clock.advance(60_000);
+    expect((await account.get(alice)).plan).toBe('free');
+  });
+
   it('returns the signed-in user with the reminder settings', async () => {
     const { account } = setup();
     expect(await account.get(alice)).toMatchObject({

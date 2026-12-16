@@ -11,6 +11,9 @@ import {
   JOB_STAGES,
   PLANS,
   REMINDER_STATUSES,
+  SUBSCRIPTION_INTERVALS,
+  SUBSCRIPTION_KINDS,
+  SUBSCRIPTION_STATUSES,
   WORK_AUTHORIZATIONS,
 } from '@trackfill/shared';
 import { sql } from 'drizzle-orm';
@@ -312,5 +315,60 @@ export const reminders = pgTable(
     check('reminders_status_check', sql`${table.status} in (${inList(REMINDER_STATUSES)})`),
     check('reminders_note_length_check', sql`char_length(${table.note}) <= 200`),
     check('reminders_sent_check', sql`(${table.status} = 'sent') = (${table.sentAt} is not null)`),
+  ],
+);
+
+/**
+ * What pays for Pro (ADR 0020): one row per provider subscription or pass. A user is Pro while
+ * any row's `current_period_end` is in the future. Written by verified webhooks (ADR 0022); the
+ * checkout endpoint only inserts the `created` row, which grants nothing.
+ */
+export const subscriptions = pgTable(
+  'subscriptions',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    /** The provider's id: a Razorpay subscription or payment link id. */
+    providerRef: text('provider_ref').notNull(),
+    kind: text('kind', { enum: SUBSCRIPTION_KINDS }).notNull(),
+    /** Null for a pass. */
+    interval: text('interval', { enum: SUBSCRIPTION_INTERVALS }),
+    status: text('status', { enum: SUBSCRIPTION_STATUSES }).notNull(),
+    /** End of the paid period; null until money was taken. */
+    currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
+    cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
+    /** When the newest event applied to this row happened; older events are ignored. */
+    lastEventAt: timestamp('last_event_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('subscriptions_provider_ref_unique').on(table.provider, table.providerRef),
+    index('subscriptions_user_period_idx').on(table.userId, table.currentPeriodEnd),
+    check('subscriptions_kind_check', sql`${table.kind} in (${inList(SUBSCRIPTION_KINDS)})`),
+    check('subscriptions_status_check', sql`${table.status} in (${inList(SUBSCRIPTION_STATUSES)})`),
+    check(
+      'subscriptions_interval_check',
+      sql`(${table.kind} = 'pass') = (${table.interval} is null)`,
+    ),
+  ],
+);
+
+/** Every verified payment webhook, recorded once (ADR 0022). */
+export const webhookEvents = pgTable(
+  'webhook_events',
+  {
+    id: uuid('id').primaryKey(),
+    provider: text('provider').notNull(),
+    eventId: text('event_id').notNull(),
+    type: text('type').notNull(),
+    payload: jsonb('payload').notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull(),
+    processedAt: timestamp('processed_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('webhook_events_provider_event_unique').on(table.provider, table.eventId),
   ],
 );

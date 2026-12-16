@@ -22,6 +22,8 @@ import {
 import type { Database } from '@trackfill/db';
 import { jobEvents, jobs, reminders } from '@trackfill/db';
 
+import { type JobAccess, jobAccess } from './plan-queries.ts';
+
 export type JobRow = typeof jobs.$inferSelect;
 export type NewJobRow = typeof jobs.$inferInsert;
 export type JobEventRow = typeof jobEvents.$inferSelect;
@@ -94,6 +96,8 @@ export interface JobsRepository {
   listEvents(userId: UserId, jobId: string): Promise<JobEventRow[]>;
   /** The pending or sending reminders of these jobs, at most one each (ADR 0017). */
   activeReminders(userId: UserId, jobIds: readonly string[]): Promise<ActiveReminderRow[]>;
+  /** The user's plan and, on the free plan, which active jobs are editable (ADR 0020). */
+  access(userId: UserId, now: Date): Promise<JobAccess>;
 }
 
 /** Runs `work` in one transaction with a repository bound to it. */
@@ -275,6 +279,8 @@ function createJobsRepository(db: Executor): JobsRepository {
     },
 
     activeReminders: (userId, jobIds) => activeReminders(db, userId, jobIds),
+
+    access: (userId, now) => jobAccess(db, userId, now),
   };
 }
 

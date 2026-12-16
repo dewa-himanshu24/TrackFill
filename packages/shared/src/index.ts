@@ -110,3 +110,24 @@ export { initialStageTimestamps, JOB_STAGES, transitionStage } from './stages.ts
 export type { JobStage, StageTimestamps, StageTransition } from './stages.ts';
 export { COUNTRIES, currentUserSchema, PLANS } from './users.ts';
 export type { CurrentUser } from './users.ts';
+export {
+  BILLING_OPTIONS,
+  canAddActiveJob,
+  ENTITLEMENTS,
+  PASS_MONTHS,
+  PLAN_LIMITS,
+  PRICES,
+  priceFor,
+} from './plans.ts';
+export type { BillingOption, Entitlement, PlanLimits, PriceOption } from './plans.ts';
+export {
+  billingSummarySchema,
+  checkoutInputSchema,
+  checkoutResultSchema,
+  invoiceListSchema,
+  invoiceSchema,
+  SUBSCRIPTION_INTERVALS,
+  SUBSCRIPTION_KINDS,
+  SUBSCRIPTION_STATUSES,
+} from './billing.ts';
+export type { BillingSummary, CheckoutInput, Invoice, SubscriptionStatus } from './billing.ts';

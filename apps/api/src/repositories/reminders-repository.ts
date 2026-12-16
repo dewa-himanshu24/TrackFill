@@ -8,8 +8,11 @@ import { and, desc, eq, gte, inArray, isNull } from 'drizzle-orm';
 import type { Database } from '@trackfill/db';
 import { jobs, reminders, users } from '@trackfill/db';
 
+import { type JobAccess, jobAccess } from './plan-queries.ts';
+
 export type ReminderRow = typeof reminders.$inferSelect;
 export type NewReminderRow = typeof reminders.$inferInsert;
+type JobRow = typeof jobs.$inferSelect;
 
 export interface ReminderNotificationRow {
   readonly reminder: ReminderRow;
@@ -18,8 +21,10 @@ export interface ReminderNotificationRow {
 }
 
 export interface RemindersRepository {
-  /** Whether the job exists and belongs to the user. */
-  jobExists(userId: UserId, jobId: string): Promise<boolean>;
+  /** The user's job, if it exists. */
+  job(userId: UserId, jobId: string): Promise<Pick<JobRow, 'id' | 'stage'> | undefined>;
+  /** The user's plan and editable jobs (ADR 0020). */
+  access(userId: UserId, now: Date): Promise<JobAccess>;
   timeZone(userId: UserId): Promise<string | undefined>;
   /** The job's pending or sending reminder. */
   active(userId: UserId, jobId: string): Promise<ReminderRow | undefined>;
@@ -52,13 +57,15 @@ const owned = (userId: UserId, id: string) =>
 /** Reads that the set and cancel flows need. */
 function lookups(db: Executor) {
   return {
-    async jobExists(userId: UserId, jobId: string) {
+    access: (userId: UserId, now: Date) => jobAccess(db, userId, now),
+
+    async job(userId: UserId, jobId: string) {
       const [row] = await db
-        .select({ id: jobs.id })
+        .select({ id: jobs.id, stage: jobs.stage })
         .from(jobs)
         .where(and(eq(jobs.userId, userId), eq(jobs.id, jobId)))
         .limit(1);
-      return row !== undefined;
+      return row;
     },
 
     async timeZone(userId: UserId) {
