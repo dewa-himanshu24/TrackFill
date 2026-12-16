@@ -45,12 +45,14 @@ function ConnectExtensionPage() {
   const outcome = status.kind === 'done' ? status.outcome : undefined;
   return (
     <main className="mx-auto max-w-lg p-6">
-      <h1 className="text-2xl font-semibold">{messages.connectExtension.title}</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">
+        {messages.connectExtension.title}
+      </h1>
       <p className="mt-2 text-slate-600">{messages.connectExtension.lead}</p>
       {outcome === undefined ? null : (
         <p
           role={outcome.ok ? 'status' : 'alert'}
-          className={`mt-4 rounded-md p-3 text-sm ${outcome.ok ? 'bg-teal-50 text-teal-900' : 'bg-red-50 text-red-900'}`}
+          className={`mt-4 rounded-md p-3 text-sm ${outcome.ok ? 'bg-brand-50 text-brand-900' : 'bg-red-50 text-red-900'}`}
         >
           {outcomeMessage(outcome)}
         </p>

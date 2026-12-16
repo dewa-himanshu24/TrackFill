@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router';
 
+import { BrandMark } from '../components/BrandMark.tsx';
 import { useDetectTimeZone } from '../features/account/useDetectTimeZone.ts';
 import { meQuery } from '../features/auth/queries.ts';
 import { messages } from '../i18n/messages.ts';
@@ -23,7 +24,7 @@ export const Route = createFileRoute('/_app')({
 });
 
 const navLink =
-  'rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-700';
+  'rounded-lg px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-ink-raised hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300';
 
 const NAV = [
   { to: '/board', label: messages.nav.board },
@@ -48,28 +49,54 @@ function AppLayout() {
 
   return (
     <div className="flex h-screen flex-col">
-      <header className="flex items-center gap-4 border-b border-slate-200 px-4 py-2">
-        <span className="font-semibold text-teal-800">{messages.appName}</span>
-        <nav aria-label={messages.nav.main} className="flex gap-1">
-          {NAV.map(({ to, label }) => (
-            <Link
-              key={to}
-              to={to}
-              className={navLink}
-              activeProps={{ 'aria-current': 'page', className: 'bg-slate-100' }}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-3 text-sm text-slate-600">
-          <span>{me.data?.name}</span>
-          <button type="button" onClick={() => void signOut()} className={navLink}>
-            {messages.nav.signOut}
-          </button>
-        </div>
-      </header>
+      <AppHeader name={me.data?.name} onSignOut={() => void signOut()} />
       <Outlet />
     </div>
+  );
+}
+
+function initials(name: string | undefined): string {
+  if (name === undefined) return '';
+  const parts = name.trim().split(/\s+/u);
+  return parts
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
+}
+
+function AppHeader({ name, onSignOut }: { name: string | undefined; onSignOut: () => void }) {
+  return (
+    <header className="flex items-center gap-6 bg-ink px-6 py-2.5 text-white">
+      <span className="flex items-center gap-2.5 text-[17px] font-bold tracking-tight">
+        <BrandMark />
+        {messages.appName}
+      </span>
+      <nav aria-label={messages.nav.main} className="flex gap-1">
+        {NAV.map(({ to, label }) => (
+          <Link
+            key={to}
+            to={to}
+            className={navLink}
+            activeProps={{ 'aria-current': 'page', className: 'bg-ink-raised text-white' }}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <div className="ml-auto flex items-center gap-3 text-sm">
+        <span className="flex items-center gap-2 text-ink-muted">
+          <span
+            aria-hidden="true"
+            className="grid size-8 place-items-center rounded-full bg-brand-600 text-xs font-semibold text-white"
+          >
+            {initials(name)}
+          </span>
+          {name}
+        </span>
+        <button type="button" onClick={onSignOut} className={navLink}>
+          {messages.nav.signOut}
+        </button>
+      </div>
+    </header>
   );
 }

@@ -90,7 +90,7 @@ function SignInPage() {
   const signIn = useSignInAction();
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center p-6">
-      <h1 className="text-2xl font-semibold">{messages.signIn.title}</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">{messages.signIn.title}</h1>
       <p className="mt-2 text-slate-600">{messages.signIn.lead}</p>
       {error === undefined && !signIn.failed ? null : (
         <p role="alert" className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-900">

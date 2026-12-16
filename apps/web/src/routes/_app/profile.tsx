@@ -35,7 +35,7 @@ function ProfilePage() {
   const me = useQuery(meQuery(api));
   return (
     <main className="mx-auto w-full max-w-3xl overflow-y-auto p-6">
-      <h1 className="text-2xl font-semibold">{messages.profile.title}</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">{messages.profile.title}</h1>
       <p className="mt-2 text-slate-600">{messages.profile.lead}</p>
       {profile.isPending ? (
         <LoadingState />

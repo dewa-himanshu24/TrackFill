@@ -18,7 +18,7 @@ export function PlanBanner() {
   return (
     <div
       role="status"
-      className="mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900"
+      className="mx-6 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900"
     >
       <p>{text}</p>
       <Link to="/billing" className="font-medium underline">

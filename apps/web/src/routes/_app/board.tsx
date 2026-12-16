@@ -46,8 +46,8 @@ function BoardPage() {
 
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between px-4 pt-4">
-        <h1 className="text-xl font-semibold">{messages.board.title}</h1>
+      <div className="flex items-end justify-between px-6 pt-6">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">{messages.board.title}</h1>
         {addButton}
       </div>
       <PlanBanner />

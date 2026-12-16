@@ -45,7 +45,7 @@ export function AccountCard({ user }: { user: CurrentUser }) {
         onChange={(event) => {
           update.mutate({ timezone: event.target.value, timezoneSource: 'user' }, report);
         }}
-        className="mt-1 w-full max-w-sm rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700"
+        className="mt-1 w-full max-w-sm rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700"
       >
         {timeZoneOptions(user.timezone).map((zone) => (
           <option key={zone} value={zone}>
@@ -63,7 +63,7 @@ export function AccountCard({ user }: { user: CurrentUser }) {
           onChange={(event) => {
             update.mutate({ reminderEmails: event.target.checked }, report);
           }}
-          className="mt-1 size-4 accent-teal-700"
+          className="mt-1 size-4 accent-brand-700"
         />
         <div>
           <label htmlFor={`${id}-emails`} className="text-sm font-medium text-slate-800">

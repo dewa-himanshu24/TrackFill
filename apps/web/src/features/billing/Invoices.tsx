@@ -31,7 +31,7 @@ export function Invoices() {
                 href={invoice.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-teal-800 underline"
+                className="text-brand-800 underline"
               >
                 {messages.billing.viewInvoice}
               </a>

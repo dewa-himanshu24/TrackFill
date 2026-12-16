@@ -48,7 +48,7 @@ export function CheckoutStatus({ status, pro }: { status: 'done' | 'failed'; pro
   return (
     <p
       role="status"
-      className="mt-4 rounded-md border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900"
+      className="mt-4 rounded-md border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900"
     >
       {text}
     </p>
