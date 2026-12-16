@@ -1,9 +1,12 @@
+import { PLAN_LIMITS, PROBLEM_TYPES } from '@trackfill/shared';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { Button } from '../../components/Button.tsx';
 import { Dialog } from '../../components/Dialog.tsx';
 import { useToasts } from '../../components/toast-context.ts';
 import { messages } from '../../i18n/messages.ts';
+import { ApiError } from '../../lib/api-client.ts';
 import {
   emptyJobForm,
   type JobFormErrors,
@@ -13,6 +16,23 @@ import {
 } from './job-form-model.ts';
 import { Field } from './JobForm.tsx';
 import { useCreateJob } from './queries.ts';
+
+const isPlanLimit = (error: unknown) =>
+  error instanceof ApiError && error.problem.type === PROBLEM_TYPES.planLimit;
+
+function PlanLimitNotice() {
+  return (
+    <div
+      role="alert"
+      className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+    >
+      <p>{messages.billing.limitReached(PLAN_LIMITS.free.activeJobs ?? 0)}</p>
+      <Link to="/billing" className="mt-1 inline-block font-medium underline">
+        {messages.billing.upgrade}
+      </Link>
+    </div>
+  );
+}
 
 export function AddJobDialog({
   open,
@@ -48,8 +68,9 @@ export function AddJobDialog({
           setValues(emptyJobForm);
           onCreated(job.id, duplicate);
         },
-        onError: () => {
-          toasts.show(messages.addJob.failed, 'error');
+        onError: (error) => {
+          // The free limit is shown in the dialog, with a way to upgrade (ADR 0020).
+          if (!isPlanLimit(error)) toasts.show(messages.addJob.failed, 'error');
         },
       },
     );
@@ -66,6 +87,7 @@ export function AddJobDialog({
         <Field name="company" required {...shared} />
         <Field name="url" {...shared} />
         <Field name="location" {...shared} />
+        {isPlanLimit(create.error) ? <PlanLimitNotice /> : null}
         <div className="flex justify-end gap-2">
           <Button onClick={close}>{messages.job.cancel}</Button>
           <Button type="submit" variant="primary" disabled={create.isPending}>

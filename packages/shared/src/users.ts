@@ -17,6 +17,7 @@ export const currentUserSchema = z.object({
   timezoneSet: z.boolean(),
   /** "Email me reminders" (ADR 0018). */
   reminderEmails: z.boolean(),
+  /** Derived from payments (ADR 0020); `pass` is never returned. */
   plan: z.enum(PLANS),
 });
 export type CurrentUser = z.infer<typeof currentUserSchema>;

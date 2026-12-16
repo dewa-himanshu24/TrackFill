@@ -1,6 +1,10 @@
 /** Typed API endpoints. Components never call `fetch` or build URLs themselves. */
 import {
+  billingSummarySchema,
+  type BillingOption,
+  checkoutResultSchema,
   type CreateJobInput,
+  invoiceListSchema,
   createJobResultSchema,
   currentUserSchema,
   extensionCodeSchema,
@@ -51,6 +55,29 @@ function reminderEndpoints(client: ApiClient) {
       client.request(`/api/v1/jobs/${jobId}/reminder`, { method: 'DELETE' }),
     updateMe: (input: UpdateMeInput) =>
       client.request('/api/v1/me', { method: 'PATCH', body: input, schema: currentUserSchema }),
+  };
+}
+
+/** Plans and payments (ADRs 0020, 0021). */
+function billingEndpoints(client: ApiClient) {
+  return {
+    billing: (signal?: AbortSignal) =>
+      client.request('/api/v1/billing', { schema: billingSummarySchema, signal }),
+    checkout: (option: BillingOption, idempotencyKey: string) =>
+      client.request('/api/v1/billing/checkout', {
+        method: 'POST',
+        body: { option },
+        headers: { 'idempotency-key': idempotencyKey },
+        schema: checkoutResultSchema,
+      }),
+    cancelRenewal: () =>
+      client.request('/api/v1/billing/cancel', {
+        method: 'POST',
+        body: {},
+        schema: billingSummarySchema,
+      }),
+    invoices: (signal?: AbortSignal) =>
+      client.request('/api/v1/billing/invoices', { schema: invoiceListSchema, signal }),
   };
 }
 
@@ -135,6 +162,7 @@ export function createApi(client: ApiClient) {
 
     ...profileEndpoints(client),
     ...reminderEndpoints(client),
+    ...billingEndpoints(client),
   };
 }
 

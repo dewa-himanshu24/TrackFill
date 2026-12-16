@@ -21,6 +21,10 @@ export const PROBLEM_TYPES = {
   notFound: 'https://trackfill.app/problems/not-found',
   conflict: 'https://trackfill.app/problems/conflict',
   rateLimited: 'https://trackfill.app/problems/rate-limited',
+  /** A free-plan limit was reached (ADR 0020). */
+  planLimit: 'https://trackfill.app/problems/plan-limit',
+  /** The job is over the free limit after a downgrade; archive or upgrade to edit it. */
+  jobReadOnly: 'https://trackfill.app/problems/job-read-only',
   internal: 'https://trackfill.app/problems/internal',
 } as const;
 export type ProblemType = (typeof PROBLEM_TYPES)[keyof typeof PROBLEM_TYPES];

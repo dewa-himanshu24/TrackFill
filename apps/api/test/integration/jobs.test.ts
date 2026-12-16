@@ -2,7 +2,7 @@ import { and, count, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { jobEvents, jobs } from '@trackfill/db';
-import { type Api, signIn, type SignedInUser, startApi } from './harness.ts';
+import { type Api, signIn, signInPro, type SignedInUser, startApi } from './harness.ts';
 
 let api: Api;
 
@@ -232,7 +232,8 @@ describe('list', () => {
   });
 
   it('filters by stage and source and pages through 120 jobs without gaps', async () => {
-    const user = await signIn(api);
+    // More than the free plan's 30 active jobs (ADR 0020).
+    const user = await signInPro(api);
     for (let i = 0; i < 120; i += 1) {
       await newJob(user, {
         title: `Job ${String(i)}`,

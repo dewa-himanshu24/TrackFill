@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AppBillingRouteImport } from './routes/_app/billing'
 import { Route as AppBoardRouteImport } from './routes/_app/board'
 import { Route as AppConnectExtensionRouteImport } from './routes/_app/connect-extension'
 import { Route as AppJobsRouteImport } from './routes/_app/jobs'
@@ -30,6 +31,11 @@ const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppBillingRoute = AppBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppBoardRoute = AppBoardRouteImport.update({
   id: '/board',
@@ -55,6 +61,7 @@ const AppProfileRoute = AppProfileRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
+  '/billing': typeof AppBillingRoute
   '/board': typeof AppBoardRoute
   '/connect-extension': typeof AppConnectExtensionRoute
   '/jobs': typeof AppJobsRoute
@@ -63,6 +70,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
+  '/billing': typeof AppBillingRoute
   '/board': typeof AppBoardRoute
   '/connect-extension': typeof AppConnectExtensionRoute
   '/jobs': typeof AppJobsRoute
@@ -73,6 +81,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/sign-in': typeof SignInRoute
+  '/_app/billing': typeof AppBillingRoute
   '/_app/board': typeof AppBoardRoute
   '/_app/connect-extension': typeof AppConnectExtensionRoute
   '/_app/jobs': typeof AppJobsRoute
@@ -81,14 +90,28 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/sign-in' | '/board' | '/connect-extension' | '/jobs' | '/profile'
+    | '/'
+    | '/sign-in'
+    | '/billing'
+    | '/board'
+    | '/connect-extension'
+    | '/jobs'
+    | '/profile'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sign-in' | '/board' | '/connect-extension' | '/jobs' | '/profile'
+  to:
+    | '/'
+    | '/sign-in'
+    | '/billing'
+    | '/board'
+    | '/connect-extension'
+    | '/jobs'
+    | '/profile'
   id:
     | '__root__'
     | '/'
     | '/_app'
     | '/sign-in'
+    | '/_app/billing'
     | '/_app/board'
     | '/_app/connect-extension'
     | '/_app/jobs'
@@ -124,6 +147,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/billing': {
+      id: '/_app/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof AppBillingRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/board': {
       id: '/_app/board'
       path: '/board'
@@ -156,6 +186,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppBillingRoute: typeof AppBillingRoute
   AppBoardRoute: typeof AppBoardRoute
   AppConnectExtensionRoute: typeof AppConnectExtensionRoute
   AppJobsRoute: typeof AppJobsRoute
@@ -163,6 +194,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppBillingRoute: AppBillingRoute,
   AppBoardRoute: AppBoardRoute,
   AppConnectExtensionRoute: AppConnectExtensionRoute,
   AppJobsRoute: AppJobsRoute,

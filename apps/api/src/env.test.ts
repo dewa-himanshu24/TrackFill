@@ -12,6 +12,16 @@ const valid = {
   BETTER_AUTH_SECRET: LOCAL_AUTH_SECRET,
 };
 
+/** Placeholders shaped like Razorpay settings; not real keys. */
+const razorpay = {
+  BILLING_DRIVER: 'razorpay',
+  RAZORPAY_KEY_ID: 'rzp_test_example',
+  RAZORPAY_KEY_SECRET: 'example-secret',
+  RAZORPAY_WEBHOOK_SECRET: 'example-webhook-secret',
+  RAZORPAY_PLAN_MONTHLY: 'plan_monthly',
+  RAZORPAY_PLAN_YEARLY: 'plan_yearly',
+};
+
 describe('loadApiEnv', () => {
   it('applies defaults for optional variables', () => {
     const env = loadApiEnv(valid);
@@ -65,6 +75,7 @@ describe('loadApiEnv', () => {
       S3_BUCKET: 'resumes',
       S3_ACCESS_KEY_ID: 'id',
       S3_SECRET_ACCESS_KEY: 'secret',
+      ...razorpay,
     };
     expect(() => loadApiEnv(production)).toThrow(EnvValidationError);
     expect(() =>
@@ -83,5 +94,31 @@ describe('loadApiEnv', () => {
     expect(
       loadApiEnv({ ...valid, NODE_ENV: 'test', STORAGE_DRIVER: 'memory' }).STORAGE_DRIVER,
     ).toBe('memory');
+  });
+
+  it('uses the fake billing provider by default, never in production', () => {
+    expect(loadApiEnv(valid).BILLING_DRIVER).toBe('fake');
+    const production = {
+      ...valid,
+      NODE_ENV: 'production',
+      BETTER_AUTH_SECRET: 'x'.repeat(40),
+      PROFILE_ENCRYPTION_KEYS: `1:${randomBytes(32).toString('base64')}`,
+      S3_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+      S3_BUCKET: 'resumes',
+      S3_ACCESS_KEY_ID: 'id',
+      S3_SECRET_ACCESS_KEY: 'secret',
+    };
+    expect(() => loadApiEnv({ ...production, BILLING_DRIVER: 'fake' })).toThrow(EnvValidationError);
+    expect(loadApiEnv({ ...production, ...razorpay }).BILLING_DRIVER).toBe('razorpay');
+  });
+
+  it('needs every Razorpay setting, and refuses live keys outside production', () => {
+    expect(loadApiEnv({ ...valid, ...razorpay }).RAZORPAY_KEY_ID).toBe('rzp_test_example');
+    expect(() => loadApiEnv({ ...valid, ...razorpay, RAZORPAY_WEBHOOK_SECRET: '' })).toThrow(
+      EnvValidationError,
+    );
+    expect(() =>
+      loadApiEnv({ ...valid, ...razorpay, RAZORPAY_KEY_ID: 'rzp_live_example' }),
+    ).toThrow(EnvValidationError);
   });
 });

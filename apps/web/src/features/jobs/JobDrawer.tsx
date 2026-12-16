@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { type Job, type JobEvent, JOB_STAGES, type JobStage } from '@trackfill/shared';
+import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 
 import { Button } from '../../components/Button.tsx';
@@ -94,7 +95,10 @@ function StageSelect({ job }: { job: Job }) {
         }}
         className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700"
       >
-        {JOB_STAGES.map((stage) => (
+        {(job.readOnly
+          ? JOB_STAGES.filter((stage) => stage === job.stage || stage === 'archived')
+          : JOB_STAGES
+        ).map((stage) => (
           <option key={stage} value={stage}>
             {messages.stages[stage]}
           </option>
@@ -161,17 +165,19 @@ function DetailsForm({ job }: { job: Job }) {
       className="mt-6 space-y-4"
       aria-label={messages.job.details}
     >
-      <Field name="title" required {...shared} />
-      <Field name="company" required {...shared} />
-      <Field name="url" {...shared} />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field name="location" {...shared} />
-        <Field name="salaryText" {...shared} />
-        <Field name="expText" {...shared} />
-      </div>
-      <Field name="notes" multiline {...shared} />
-      <Field name="description" multiline {...shared} />
-      <SaveRow pending={update.isPending} status={status} />
+      <fieldset disabled={job.readOnly} className="space-y-4">
+        <Field name="title" required {...shared} />
+        <Field name="company" required {...shared} />
+        <Field name="url" {...shared} />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Field name="location" {...shared} />
+          <Field name="salaryText" {...shared} />
+          <Field name="expText" {...shared} />
+        </div>
+        <Field name="notes" multiline {...shared} />
+        <Field name="description" multiline {...shared} />
+      </fieldset>
+      {job.readOnly ? null : <SaveRow pending={update.isPending} status={status} />}
     </form>
   );
 }
@@ -227,6 +233,47 @@ function DeleteJob({ job, onDeleted }: { job: Job; onDeleted: () => void }) {
   );
 }
 
+/** Over the free limit after a downgrade (ADR 0020): only archive and delete work. */
+function ReadOnlyNotice() {
+  return (
+    <div
+      role="note"
+      className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+    >
+      <p>{messages.billing.readOnlyJob}</p>
+      <Link to="/billing" className="mt-1 inline-block font-medium underline">
+        {messages.billing.upgrade}
+      </Link>
+    </div>
+  );
+}
+
+function JobDetails({ job, onClose }: { job: Job; onClose: () => void }) {
+  return (
+    <>
+      <p className="text-sm text-slate-600">{job.company}</p>
+      {job.url === null ? null : (
+        <a
+          href={job.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-1 inline-block text-sm text-teal-800 underline"
+        >
+          {messages.job.openPosting}
+        </a>
+      )}
+      {job.readOnly ? <ReadOnlyNotice /> : null}
+      <div className="mt-4">
+        <StageSelect job={job} />
+      </div>
+      {job.readOnly ? null : <ReminderSection key={`reminder-${job.id}`} job={job} />}
+      <DetailsForm key={job.id} job={job} />
+      <Timeline jobId={job.id} />
+      <DeleteJob job={job} onDeleted={onClose} />
+    </>
+  );
+}
+
 export function JobDrawer({ jobId, onClose }: { jobId: string | undefined; onClose: () => void }) {
   const api = useApi();
   const job = useQuery({ ...jobQuery(api, jobId ?? ''), enabled: jobId !== undefined });
@@ -242,28 +289,7 @@ export function JobDrawer({ jobId, onClose }: { jobId: string | undefined; onClo
           <ErrorState onRetry={() => void job.refetch()} />
         )
       ) : null}
-      {job.data === undefined ? null : (
-        <>
-          <p className="text-sm text-slate-600">{job.data.company}</p>
-          {job.data.url === null ? null : (
-            <a
-              href={job.data.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-1 inline-block text-sm text-teal-800 underline"
-            >
-              {messages.job.openPosting}
-            </a>
-          )}
-          <div className="mt-4">
-            <StageSelect job={job.data} />
-          </div>
-          <ReminderSection key={`reminder-${job.data.id}`} job={job.data} />
-          <DetailsForm key={job.data.id} job={job.data} />
-          <Timeline jobId={job.data.id} />
-          <DeleteJob job={job.data} onDeleted={onClose} />
-        </>
-      )}
+      {job.data === undefined ? null : <JobDetails job={job.data} onClose={onClose} />}
     </Dialog>
   );
 }

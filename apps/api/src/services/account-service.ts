@@ -22,9 +22,11 @@ export interface AccountServiceDependencies {
   readonly users: UsersRepository;
   readonly reminders: Pick<RemindersService, 'changeTimeZone'>;
   readonly clock: Clock;
+  /** Whether a paid period is running (ADR 0020); `users.plan` is no longer read. */
+  readonly hasPro: (userId: UserId, now: Date) => Promise<boolean>;
 }
 
-function toCurrentUser(userId: UserId, row: UserRow): CurrentUser {
+function toCurrentUser(userId: UserId, row: UserRow, pro: boolean): CurrentUser {
   return {
     id: userId,
     name: row.name,
@@ -34,7 +36,7 @@ function toCurrentUser(userId: UserId, row: UserRow): CurrentUser {
     timezone: row.timezone,
     timezoneSet: row.timezoneSetAt !== null,
     reminderEmails: row.reminderEmails,
-    plan: row.plan,
+    plan: pro ? 'pro' : 'free',
   };
 }
 
@@ -72,12 +74,17 @@ async function updateAccount(
   if (updated.timezone !== current.timezone) {
     await deps.reminders.changeTimeZone(userId, updated.timezone);
   }
-  return toCurrentUser(userId, updated);
+  return toCurrentUser(userId, updated, await deps.hasPro(userId, deps.clock.now()));
 }
 
 export function createAccountService(deps: AccountServiceDependencies) {
   return {
-    get: async (userId: UserId) => toCurrentUser(userId, await requireUser(deps.users, userId)),
+    get: async (userId: UserId) =>
+      toCurrentUser(
+        userId,
+        await requireUser(deps.users, userId),
+        await deps.hasPro(userId, deps.clock.now()),
+      ),
     update: (userId: UserId, input: UpdateMeInput) => updateAccount(deps, userId, input),
   };
 }

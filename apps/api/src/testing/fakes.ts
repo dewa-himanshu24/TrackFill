@@ -33,6 +33,11 @@ import { createJobsService, type JobsService } from '../services/jobs-service.ts
 import type { ReminderRow } from '../repositories/reminders-repository.ts';
 import { createRemindersService, type RemindersService } from '../services/reminders-service.ts';
 import { type AccountService, createAccountService } from '../services/account-service.ts';
+import { createFakeBillingProvider, type FakeBillingProvider } from '../billing/fake.ts';
+import { type BillingService, createBillingService } from '../services/billing-service.ts';
+import { type BillingWebhooks, createBillingWebhooks } from '../services/billing-webhooks.ts';
+import { fakeJobAccess, type ProPeriods } from './fake-access.ts';
+import { type FakeBilling, fakeBilling } from './fake-billing.ts';
 import { type FakeReminders, fakeReminders } from './fake-reminders.ts';
 
 export const silentLogger = createLogger({ level: 'silent', service: 'api-test' });
@@ -103,6 +108,8 @@ interface FakeJobsStore {
   readonly jobs: Map<string, JobRow>;
   readonly events: JobEventRow[];
   readonly reminders: Map<string, ReminderRow>;
+  /** Users with Pro, and until when (ADR 0020). */
+  readonly proUntil: ProPeriods;
   readonly unitOfWork: JobsUnitOfWork;
 }
 
@@ -170,6 +177,7 @@ function fakeJobsStore(): FakeJobsStore {
   const jobs = new Map<string, JobRow>();
   const events: JobEventRow[] = [];
   const reminders = new Map<string, ReminderRow>();
+  const proUntil: ProPeriods = new Map();
   const owned = (userId: UserId, id: string) => {
     const row = jobs.get(id);
     return row?.userId === userId ? row : undefined;
@@ -222,9 +230,10 @@ function fakeJobsStore(): FakeJobsStore {
           ),
       ),
     activeReminders: (userId, jobIds) => done(activeOf(reminders.values(), userId, jobIds)),
+    access: (userId, now) => done(fakeJobAccess(jobs.values(), proUntil, userId, now)),
   };
 
-  return { jobs, events, reminders, unitOfWork: (work) => work(repository) };
+  return { jobs, events, reminders, proUntil, unitOfWork: (work) => work(repository) };
 }
 
 function fakeIdempotencyStore(): IdempotencyStore & { entries: Map<string, string> } {
@@ -280,6 +289,7 @@ export function fakeAccount(rows: UserRow[] = []): AccountService {
     users: fakeUsers(rows),
     reminders: { changeTimeZone: () => done(undefined) },
     clock: { now: () => new Date() },
+    hasPro: () => done(false),
   });
 }
 
@@ -458,6 +468,39 @@ export interface TestHarness {
   readonly profile: ProfileService;
   readonly reminders: FakeReminders;
   readonly reminderService: RemindersService;
+  readonly billingStore: FakeBilling;
+  readonly billingProvider: FakeBillingProvider;
+  readonly billing: BillingService;
+  readonly webhooks: BillingWebhooks;
+}
+
+function billingParts(store: FakeJobsStore, clock: Clock, idempotency: IdempotencyStore) {
+  const billingStore = fakeBilling(store.jobs, store.proUntil);
+  const billingProvider = createFakeBillingProvider({
+    webOrigin: 'http://localhost:5173',
+    clock,
+    generateId: sequentialIds(),
+  });
+  const generateId = sequentialIds();
+  const unitOfWork = billingStore.unitOfWork;
+  return {
+    billingStore,
+    billingProvider,
+    billing: createBillingService({
+      unitOfWork,
+      provider: billingProvider,
+      idempotency,
+      clock,
+      generateId,
+    }),
+    webhooks: createBillingWebhooks({
+      unitOfWork,
+      provider: billingProvider,
+      clock,
+      generateId,
+      logger: silentLogger,
+    }),
+  };
 }
 
 export function createHarness(): TestHarness {
@@ -488,7 +531,7 @@ export function createHarness(): TestHarness {
     clock,
     generateId: sequentialIds(),
   });
-  const reminders = fakeReminders(store.jobs, store.reminders);
+  const reminders = fakeReminders(store.jobs, store.reminders, store.proUntil);
   const reminderService = createRemindersService({
     unitOfWork: reminders.unitOfWork,
     scheduler: reminders.scheduler,
@@ -497,6 +540,7 @@ export function createHarness(): TestHarness {
     logger: silentLogger,
   });
   return {
+    ...billingParts(store, clock, idempotency),
     reminders,
     reminderService,
     store,
@@ -524,6 +568,9 @@ export function fakeAppDependencies(overrides: Partial<AppDependencies> = {}): A
     extensionAuth: harness.extensionAuth,
     account: fakeAccount(),
     reminders: harness.reminderService,
+    billing: harness.billing,
+    webhooks: harness.webhooks,
+    fakeBilling: harness.billingProvider,
     ...overrides,
   };
 }

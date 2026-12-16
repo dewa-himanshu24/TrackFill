@@ -61,6 +61,8 @@ export const jobSchema = z.object({
   updatedAt: z.iso.datetime(),
   /** The job's pending reminder, if any (ADR 0017). */
   reminder: reminderSchema.nullable(),
+  /** Over the free limit after a downgrade: only archive and delete are allowed (ADR 0020). */
+  readOnly: z.boolean(),
 });
 export type Job = z.infer<typeof jobSchema>;
 

@@ -217,6 +217,21 @@ describe('saving from the popup', () => {
     }
   });
 
+  it('explains the free plan limit and links to Billing', async () => {
+    const { ApiError } = await import('../lib/errors.ts');
+    const limit = new ApiError(403, {
+      type: 'https://trackfill.app/problems/plan-limit',
+      title: 'Free plan limit reached',
+      status: 403,
+    });
+    const fake = services({}, { createJob: vi.fn().mockRejectedValue(limit) });
+    render(<App services={fake.services} surface="popup" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Save job' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/keeps up to 30 active jobs/u);
+    await userEvent.click(screen.getByRole('button', { name: 'Open Billing' }));
+    expect(fake.mocks.openTab).toHaveBeenCalledWith(`${WEB}/billing`);
+  });
+
   it('disconnects and opens the side panel from the footer', async () => {
     const fake = services();
     render(<App services={fake.services} surface="popup" />);

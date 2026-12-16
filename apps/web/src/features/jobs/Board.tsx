@@ -42,7 +42,7 @@ const Column = memo(function Column({ stage, jobs }: { stage: JobStage; jobs: Jo
           <span aria-hidden="true" className={`size-2 rounded-full ${STAGE_DOT[stage]}`} />
           {messages.stages[stage]}
         </span>
-        <span className="font-normal text-slate-500">{messages.board.count(jobs.length)}</span>
+        <span className="font-normal text-slate-600">{messages.board.count(jobs.length)}</span>
       </h2>
       <SortableContext
         id={stage}
@@ -54,7 +54,7 @@ const Column = memo(function Column({ stage, jobs }: { stage: JobStage; jobs: Jo
           className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-3"
         >
           {jobs.length === 0 ? (
-            <li className="rounded-md border border-dashed border-slate-300 p-3 text-center text-xs text-slate-500">
+            <li className="rounded-md border border-dashed border-slate-300 p-3 text-center text-xs text-slate-600">
               {messages.board.columnEmpty}
             </li>
           ) : (

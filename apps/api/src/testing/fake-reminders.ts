@@ -10,6 +10,7 @@ import type {
   RemindersRepository,
   RemindersUnitOfWork,
 } from '../repositories/reminders-repository.ts';
+import { fakeJobAccess, type ProPeriods } from './fake-access.ts';
 
 const done = <T>(value: T): Promise<T> => Promise.resolve(value);
 
@@ -93,6 +94,7 @@ function fakeRepository(
   rows: Map<string, ReminderRow>,
   timeZones: ReadonlyMap<UserId, string>,
   patch: Patch,
+  proUntil: ProPeriods,
 ): RemindersRepository {
   const owned = (userId: UserId, id: string) => {
     const row = rows.get(id);
@@ -102,7 +104,11 @@ function fakeRepository(
   const isActive = (row: ReminderRow) => row.status === 'pending' || row.status === 'sending';
 
   return {
-    jobExists: (userId, jobId) => done(jobs.get(jobId)?.userId === userId),
+    job(userId, jobId) {
+      const job = jobs.get(jobId);
+      return done(job?.userId === userId ? job : undefined);
+    },
+    access: (userId, now) => done(fakeJobAccess(jobs.values(), proUntil, userId, now)),
     timeZone: (userId) => done(timeZones.get(userId)),
     active: (userId, jobId) =>
       done(ofUser(userId).find((row) => row.jobId === jobId && isActive(row))),
@@ -129,6 +135,7 @@ function fakeRepository(
 export function fakeReminders(
   jobs: ReadonlyMap<string, JobRow>,
   rows: Map<string, ReminderRow>,
+  proUntil: ProPeriods = new Map(),
 ): FakeReminders {
   const timeZones = new Map<UserId, string>();
   const patch: Patch = (id, values) => {
@@ -138,7 +145,7 @@ export function fakeReminders(
     rows.set(id, updated);
     return updated;
   };
-  const repository = fakeRepository(jobs, rows, timeZones, patch);
+  const repository = fakeRepository(jobs, rows, timeZones, patch, proUntil);
   return {
     rows,
     timeZones,

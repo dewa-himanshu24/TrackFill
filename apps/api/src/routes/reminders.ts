@@ -18,7 +18,13 @@ import { z } from 'zod';
 import type { RemindersService } from '../services/reminders-service.ts';
 import { currentUserId } from './authenticate.ts';
 
-const errors = { 400: problemSchema, 401: problemSchema, 404: problemSchema, 409: problemSchema };
+const errors = {
+  400: problemSchema,
+  401: problemSchema,
+  403: problemSchema,
+  404: problemSchema,
+  409: problemSchema,
+};
 const tags = ['reminders'];
 const security = [{ session: [] }, { bearer: [] }];
 const jobParams = z.object({ id: jobIdSchema });

@@ -115,3 +115,24 @@ export async function connectExtension(api: Api, user: SignedInUser): Promise<Co
     headers: { authorization: `Bearer ${tokens.accessToken}`, origin: EXTENSION_ORIGIN },
   };
 }
+
+/** A signed-in user with Pro, bought through the fake provider's checkout (ADR 0021). */
+export async function signInPro(api: Api, name = 'Pro User'): Promise<SignedInUser> {
+  const user = await signIn(api, name);
+  const started = await api.app.inject({
+    method: 'POST',
+    url: '/api/v1/billing/checkout',
+    headers: user.headers,
+    payload: { option: 'monthly' },
+  });
+  if (started.statusCode !== 201) throw new Error(`checkout failed: ${started.body}`);
+  const path = new URL(started.json<{ url: string }>().url).pathname;
+  const paid = await api.app.inject({
+    method: 'POST',
+    url: `${path}/pay`,
+    headers: { origin: WEB_ORIGIN, 'content-type': 'application/x-www-form-urlencoded' },
+    payload: '',
+  });
+  if (paid.statusCode !== 303) throw new Error(`payment failed: ${paid.body}`);
+  return user;
+}

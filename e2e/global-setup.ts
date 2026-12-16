@@ -134,6 +134,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
         LOG_LEVEL: 'warn',
         // Résumés in memory: the E2E stack starts no object storage.
         STORAGE_DRIVER: 'memory',
+        // Checkout through the fake provider's page; no Razorpay account needed (ADR 0021).
+        BILLING_DRIVER: 'fake',
         API_PORT: String(API_PORT),
         WEB_ORIGIN: WEB_URL,
         DATABASE_URL: databaseUrl,

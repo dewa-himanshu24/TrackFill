@@ -8,21 +8,28 @@ import { Redis } from 'ioredis';
 
 import type { AppDependencies } from './app.ts';
 import { createAuth } from './auth/better-auth.ts';
+import { createFakeBillingProvider, type FakeBillingProvider } from './billing/fake.ts';
+import type { BillingProvider } from './billing/provider.ts';
+import { createRazorpayProvider } from './billing/razorpay.ts';
 import { systemClock } from './clock.ts';
 import { createFieldCipher, parseKeyring } from './crypto/field-cipher.ts';
 import { createDatabase, type Database } from '@trackfill/db';
 import type { ApiEnv } from './env.ts';
 import { createEventBus } from './events.ts';
 import { createRedisExtensionCodeStore } from './extension-codes.ts';
-import { createRedisIdempotencyStore } from './idempotency.ts';
+import { createRedisIdempotencyStore, type IdempotencyStore } from './idempotency.ts';
 import { generateId } from './ids.ts';
 import { createBullReminderScheduler } from './reminder-scheduler.ts';
+import { createBillingUnitOfWork } from './repositories/billing-repository.ts';
 import { createExtensionTokensRepository } from './repositories/extension-tokens-repository.ts';
 import { createJobsUnitOfWork } from './repositories/jobs-repository.ts';
+import { hasPro } from './repositories/plan-queries.ts';
 import { createProfilesRepository } from './repositories/profiles-repository.ts';
 import { createRemindersUnitOfWork } from './repositories/reminders-repository.ts';
 import { createUsersRepository } from './repositories/users-repository.ts';
 import { createAccountService } from './services/account-service.ts';
+import { createBillingService } from './services/billing-service.ts';
+import { createBillingWebhooks } from './services/billing-webhooks.ts';
 import { createExtensionAuthService } from './services/extension-auth-service.ts';
 import { createJobsService } from './services/jobs-service.ts';
 import { createProfileService } from './services/profile-service.ts';
@@ -88,8 +95,53 @@ function createReminderParts(env: ApiEnv, db: Database, logger: FastifyBaseLogge
     users: createUsersRepository(db),
     reminders,
     clock: systemClock,
+    hasPro: (userId, now) => hasPro(db, userId, now),
   });
   return { scheduler, reminders, account };
+}
+
+export function billingProvider(env: ApiEnv): {
+  provider: BillingProvider;
+  fake?: FakeBillingProvider | undefined;
+} {
+  if (env.razorpay === undefined) {
+    const fake = createFakeBillingProvider({
+      webOrigin: env.WEB_ORIGIN,
+      clock: systemClock,
+      generateId,
+    });
+    return { provider: fake, fake };
+  }
+  const returnUrl = `${env.WEB_ORIGIN}/billing?checkout=done`;
+  return { provider: createRazorpayProvider({ ...env.razorpay, returnUrl }) };
+}
+
+/** Plans and payments (ADRs 0020-0022): Razorpay, or the fake provider outside production. */
+function createBillingParts(
+  env: ApiEnv,
+  db: Database,
+  idempotency: IdempotencyStore,
+  logger: FastifyBaseLogger,
+) {
+  const { provider, fake } = billingProvider(env);
+  const unitOfWork = createBillingUnitOfWork(db);
+  return {
+    billing: createBillingService({
+      unitOfWork,
+      provider,
+      idempotency,
+      clock: systemClock,
+      generateId,
+    }),
+    webhooks: createBillingWebhooks({
+      unitOfWork,
+      provider,
+      clock: systemClock,
+      generateId,
+      logger,
+    }),
+    fakeBilling: fake,
+  };
 }
 
 export function createContainer(env: ApiEnv, logger: FastifyBaseLogger): Container {
@@ -109,9 +161,10 @@ export function createContainer(env: ApiEnv, logger: FastifyBaseLogger): Contain
 
   const { scheduler, reminders, account } = createReminderParts(env, database.db, logger);
 
+  const idempotency = createRedisIdempotencyStore(redis);
   const jobs = createJobsService({
     unitOfWork: createJobsUnitOfWork(database.db),
-    idempotency: createRedisIdempotencyStore(redis),
+    idempotency,
     events,
     clock: systemClock,
     generateId,
@@ -133,6 +186,7 @@ export function createContainer(env: ApiEnv, logger: FastifyBaseLogger): Contain
       auth,
       testAuth,
       jobs,
+      ...createBillingParts(env, database.db, idempotency, logger),
       profile: createProfile(env, database.db, logger),
       account,
       reminders,

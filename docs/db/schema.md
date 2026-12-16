@@ -18,7 +18,7 @@ One row per person, shared with Better Auth ([ADR 0007](../planning/decisions/00
 | `timezone`                                 | IANA name; default `Asia/Kolkata`; reminders arrive at 9:00 in it                                                      |
 | `timezone_set_at`                          | When the zone was saved from the browser or by the user; null until then (the browser's zone is saved only while null) |
 | `reminder_emails`                          | "Email me reminders"; default true                                                                                     |
-| `plan`                                     | `free`, `pro` or `pass`; default `free`; changed only by billing (M5)                                                  |
+| `plan`                                     | No longer read (ADR 0020): Pro is derived from `subscriptions`; kept for a later cleanup migration                     |
 | `deleted_at`                               | Soft delete for account deletion (M7)                                                                                  |
 | `created_at`, `updated_at`                 |                                                                                                                        |
 
@@ -108,9 +108,36 @@ The autofill profile, one row per user ([ADR 0014](../planning/decisions/0014-pr
 | `resume_key`, `resume_file_name`, `resume_size_bytes`, `resume_uploaded_at`                        | The PDF in object storage; key and name are both null or both set (checked)                 |
 | `created_at`, `updated_at`                                                                         |                                                                                             |
 
+### `subscriptions`
+
+What pays for Pro: one row per Razorpay subscription or pass ([ADR 0020](../planning/decisions/0020-plan-state-and-limits.md)). A user is Pro while any row's `current_period_end` is in the future. Checkout inserts the row; only verified webhooks change it ([ADR 0022](../planning/decisions/0022-payment-webhooks.md)).
+
+| Column                     | Notes                                                                                     |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| `id`, `user_id`            | Deleted with the user (cascade)                                                           |
+| `provider`, `provider_ref` | `razorpay` or `fake`, and the provider's subscription or payment link id; unique together |
+| `kind`                     | `subscription` or `pass` (checked)                                                        |
+| `interval`                 | `month` or `year`; null exactly for a pass (checked)                                      |
+| `status`                   | The provider's status, for display only (checked)                                         |
+| `current_period_end`       | End of the paid period; null until money was taken                                        |
+| `cancel_at_period_end`     | Renewal cancelled; from Razorpay's answer to the cancel call                              |
+| `last_event_at`            | `created_at` of the newest event applied; older events are ignored                        |
+| `created_at`, `updated_at` |                                                                                           |
+
+### `webhook_events`
+
+Every verified payment webhook, stored once for idempotency and replay. Not user-owned: a row is tied to a user only through the subscription its payload names. Retention is set in M7.
+
+| Column                        | Notes                                                                |
+| ----------------------------- | -------------------------------------------------------------------- |
+| `id`                          |                                                                      |
+| `provider`, `event_id`        | Unique together: a redelivery is a duplicate                         |
+| `type`, `payload`             | The event type and its JSON body (no card data; Razorpay sends none) |
+| `received_at`, `processed_at` | `processed_at` is set when it was applied or deliberately ignored    |
+
 ## Relations
 
-- `sessions`, `accounts`, `jobs`, `job_events`, `extension_tokens` and `profiles` reference `users` with `ON DELETE CASCADE`.
+- `sessions`, `accounts`, `jobs`, `job_events`, `extension_tokens`, `profiles` and `subscriptions` reference `users` with `ON DELETE CASCADE`.
 - `job_events` and `reminders` reference `jobs` with `ON DELETE CASCADE`: deleting a job deletes its timeline and reminders.
 
 ## Indexes
@@ -128,6 +155,9 @@ The autofill profile, one row per user ([ADR 0014](../planning/decisions/0014-pr
 | `extension_tokens_family_idx` on `family_id`                                               | Revoking a family on reuse or disconnect                             |
 | `reminders_one_active_per_job` on `job_id` where status is `pending` or `sending` (unique) | At most one live reminder per job                                    |
 | `reminders_status_due_idx` on `(status, due_at)`                                           | The sweep: overdue pending and stuck sending reminders               |
+| `subscriptions_provider_ref_unique` on `(provider, provider_ref)`                          | Mapping a webhook to its row                                         |
+| `subscriptions_user_period_idx` on `(user_id, current_period_end)`                         | "Is this user Pro?" on job writes and `/me`                          |
+| `webhook_events_provider_event_unique` on `(provider, event_id)`                           | Recording each event once                                            |
 | `reminders_user_sent_idx` on `(user_id, sent_at)`                                          | Notifications for the extension; the daily email count               |
 
 `url_hash` nulls are distinct in Postgres, so any number of jobs without a URL is allowed. Search (`q`) uses `ILIKE` on title and company; at the expected size per user (hundreds of jobs) the per-user index narrows the scan enough. Revisit with a trigram index if lists get slow.
@@ -135,5 +165,7 @@ The autofill profile, one row per user ([ADR 0014](../planning/decisions/0014-pr
 ## User scoping
 
 Every query that touches user data filters by `user_id` inside the repository layer (`apps/api/src/repositories/`), and services never take a job id without the user id ([ADR 0009](../planning/decisions/0009-repository-scoping-without-rls.md)). A job that belongs to someone else is reported as 404, never 403, so ids reveal nothing. The integration suite `apps/api/test/integration/scoping.test.ts` signs in two users and checks every jobs endpoint refuses the other user's job.
+
+Two kinds of query are not keyed by a signed-in user: the worker's reminder queries (by reminder id) and payment webhooks, which find a `subscriptions` row by the provider's id because a webhook has no session; the row was written for its user at checkout.
 
 Board writes take a per-user advisory lock (`pg_advisory_xact_lock(hashtextextended(user_id, 0))`) inside the transaction, so two moves from one user can't compute the same order key.

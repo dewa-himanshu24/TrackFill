@@ -1,7 +1,7 @@
 import type { Job } from '@trackfill/shared';
 import { useCallback, useEffect, useState } from 'react';
 
-import { ApiError, NotConnectedError } from '../lib/errors.ts';
+import { ApiError, isPlanLimit, NotConnectedError } from '../lib/errors.ts';
 import { toCreateJobInput } from '../lib/job-input.ts';
 import { jobStatus, messages } from '../lib/messages.ts';
 import { saveOrQueue } from '../lib/queue.ts';
@@ -24,6 +24,7 @@ type Phase =
 function saveError(error: unknown): string {
   if (error instanceof NotConnectedError) return messages.errors.notConnected;
   if (error instanceof ApiError && error.status === 400) return messages.save.invalid;
+  if (isPlanLimit(error)) return messages.save.planLimit;
   return messages.errors.failed;
 }
 
@@ -141,6 +142,15 @@ function PhaseView({ flow }: { flow: ReturnType<typeof useSaveFlow> }) {
   }
 }
 
+function OpenBilling() {
+  const services = useServices();
+  return (
+    <Button variant="ghost" onClick={() => void services.openTab(`${services.webOrigin}/billing`)}>
+      {messages.save.openBilling}
+    </Button>
+  );
+}
+
 export function SaveScreen({ readOnOpen }: { readOnOpen: boolean }) {
   const flow = useSaveFlow(readOnOpen);
   const { read, error } = flow;
@@ -155,6 +165,7 @@ export function SaveScreen({ readOnOpen }: { readOnOpen: boolean }) {
         {messages.save.heading}
       </h2>
       {error === undefined ? null : <Notice tone="error">{error}</Notice>}
+      {error === messages.save.planLimit ? <OpenBilling /> : null}
       <PhaseView flow={flow} />
     </section>
   );

@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { Button } from '../../components/Button.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states.tsx';
+import { PlanBanner } from '../../features/billing/PlanBanner.tsx';
 import { AddJobDialog } from '../../features/jobs/AddJobDialog.tsx';
 import { Board } from '../../features/jobs/Board.tsx';
 import { JobDrawer } from '../../features/jobs/JobDrawer.tsx';
@@ -49,6 +50,7 @@ function BoardPage() {
         <h1 className="text-xl font-semibold">{messages.board.title}</h1>
         {addButton}
       </div>
+      <PlanBanner />
       {board.isPending ? <LoadingState /> : null}
       {board.isError ? <ErrorState onRetry={() => void board.refetch()} /> : null}
       {board.data?.length === 0 ? <EmptyState message={messages.board.empty} /> : null}

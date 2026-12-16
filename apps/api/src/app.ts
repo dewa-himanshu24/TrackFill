@@ -5,6 +5,7 @@ import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod
 import type { Redis } from 'ioredis';
 
 import type { AuthPort, TestAuthPort } from './auth/auth.ts';
+import type { FakeBillingProvider } from './billing/fake.ts';
 import { registerDocs } from './plugins/docs.ts';
 import { registerErrorHandler } from './plugins/error-handler.ts';
 import { registerSecurity } from './plugins/security.ts';
@@ -18,13 +19,18 @@ import {
   sessionAuthenticator,
   sessionOrBearerAuthenticator,
 } from './routes/authenticate.ts';
+import { registerBillingRoutes } from './routes/billing.ts';
+import { registerFakeCheckoutRoutes } from './routes/fake-checkout.ts';
 import { registerExtensionCodeRoute, registerExtensionTokenRoutes } from './routes/extension.ts';
 import { type ReadinessChecks, registerHealthRoutes } from './routes/health.ts';
 import { registerJobRoutes } from './routes/jobs.ts';
 import { registerMeRoutes } from './routes/me.ts';
 import { registerProfileRoutes } from './routes/profile.ts';
 import { registerReminderRoutes } from './routes/reminders.ts';
+import { registerWebhookRoutes } from './routes/webhooks.ts';
 import type { AccountService } from './services/account-service.ts';
+import type { BillingService } from './services/billing-service.ts';
+import type { BillingWebhooks } from './services/billing-webhooks.ts';
 import type { ExtensionAuthService } from './services/extension-auth-service.ts';
 import type { JobsService } from './services/jobs-service.ts';
 import type { ProfileService } from './services/profile-service.ts';
@@ -52,6 +58,10 @@ export interface AppDependencies {
   readonly account: AccountService;
   readonly reminders: RemindersService;
   readonly extensionAuth: ExtensionAuthService;
+  readonly billing: BillingService;
+  readonly webhooks: BillingWebhooks;
+  /** Present only with BILLING_DRIVER=fake, never in production (ADR 0021). */
+  readonly fakeBilling?: FakeBillingProvider | undefined;
 }
 
 /**
@@ -93,6 +103,14 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   if (deps.testAuth !== undefined) registerTestAuthRoutes(app, deps.testAuth);
 
   registerExtensionTokenRoutes(app, deps.extensionAuth);
+  await registerWebhookRoutes(app, deps.webhooks);
+  if (deps.fakeBilling !== undefined) {
+    await registerFakeCheckoutRoutes(app, {
+      provider: deps.fakeBilling,
+      webhooks: deps.webhooks,
+      webOrigin: deps.config.webOrigin,
+    });
+  }
 
   // Web app and extension (session cookie or extension bearer token).
   await app.register((scope, _options, done) => {
@@ -108,6 +126,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register((scope, _options, done) => {
     requireAuthentication(scope, sessionAuthenticator(deps.auth));
     registerExtensionCodeRoute(scope, deps.extensionAuth);
+    registerBillingRoutes(scope, deps.billing);
     done();
   });
 
