@@ -56,7 +56,10 @@ export async function registerFakeCheckoutRoutes(
 
     scope.get('/api/v1/test/billing/checkout/:ref', hide, async (request, reply) => {
       const ref = refOf(request.params);
+      // Helmet's no-referrer makes the browser send "Origin: null" on form posts, which the CSRF
+      // check refuses. same-origin keeps the real origin on this page's own forms only.
       return reply
+        .header('referrer-policy', 'same-origin')
         .type('text/html; charset=utf-8')
         .send(page(ref, ref.startsWith('sub_') ? 'Pro subscription' : 'Pro, 3 months'));
     });

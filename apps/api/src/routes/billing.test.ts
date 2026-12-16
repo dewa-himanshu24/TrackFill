@@ -137,6 +137,7 @@ describe('the fake hosted checkout', () => {
     expect(page.statusCode).toBe(200);
     expect(page.headers['content-type']).toContain('text/html');
     expect(page.body).toContain('Fake checkout');
+    expect(page.headers['referrer-policy']).toBe('same-origin');
 
     const paid = await server.inject({
       method: 'POST',
