@@ -93,7 +93,7 @@ function StageSelect({ job }: { job: Job }) {
         onChange={(event) => {
           move.mutate({ id: job.id, stage: event.target.value as JobStage, afterId: null });
         }}
-        className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700"
+        className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700"
       >
         {(job.readOnly
           ? JOB_STAGES.filter((stage) => stage === job.stage || stage === 'archived')
@@ -257,7 +257,7 @@ function JobDetails({ job, onClose }: { job: Job; onClose: () => void }) {
           href={job.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-1 inline-block text-sm text-teal-800 underline"
+          className="mt-1 inline-block text-sm text-brand-800 underline"
         >
           {messages.job.openPosting}
         </a>

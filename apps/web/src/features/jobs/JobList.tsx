@@ -22,7 +22,7 @@ import { StageBadge } from './StageBadge.tsx';
 
 const SEARCH_DELAY_MS = 300;
 const inputClass =
-  'mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700';
+  'mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700';
 
 function Select<T extends string>({
   label,
@@ -215,7 +215,7 @@ function JobTable({ jobs }: { jobs: readonly Job[] }) {
               <Link
                 to="."
                 search={(previous) => ({ ...previous, job: job.id })}
-                className="font-medium text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-teal-700"
+                className="font-medium text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-brand-700"
               >
                 {job.title}
               </Link>

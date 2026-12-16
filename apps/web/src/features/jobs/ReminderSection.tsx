@@ -8,7 +8,7 @@ import { ApiError } from '../../lib/api-client.ts';
 import { useClearReminder, useSetReminder } from './queries.ts';
 
 const inputClass =
-  'mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700 aria-invalid:border-red-600';
+  'mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700 aria-invalid:border-red-600';
 
 /** Today in the browser's zone, as YYYY-MM-DD, for the date input's minimum. */
 function today(now = new Date()): string {
@@ -30,13 +30,13 @@ function CurrentReminder({ jobId, reminder }: { jobId: string; reminder: Reminde
   const clear = useClearReminder(jobId);
   const [failed, setFailed] = useState(false);
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md bg-teal-50 p-3 text-sm text-teal-900">
+    <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md bg-brand-50 p-3 text-sm text-brand-900">
       <p className="flex-1">
         {reminder.status === 'sending'
           ? messages.reminder.sending
           : messages.reminder.set(formatLocalDate(reminder.dueDate), reminder.timeZone)}
         {reminder.note === null ? null : (
-          <span className="block text-teal-800">{reminder.note}</span>
+          <span className="block text-brand-800">{reminder.note}</span>
         )}
       </p>
       {reminder.status === 'pending' ? (

@@ -9,7 +9,7 @@ type LabelledField = Exclude<FieldName, 'country'>;
 export type OnFieldChange = (name: FieldName, value: string) => void;
 
 const inputClass =
-  'mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700 aria-invalid:border-red-600';
+  'mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700 aria-invalid:border-red-600';
 
 interface FieldProps {
   readonly name: LabelledField;

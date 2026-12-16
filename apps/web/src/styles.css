@@ -1,15 +1,68 @@
 @import 'tailwindcss';
 
 /*
- * Locked fields (a read-only job's details, a form while it saves) must look locked: grey
- * background and text, no text cursor. slate-600 on slate-100 still meets AA contrast.
+ * The Visitor Pass (docs: apps/web/.impeccable/surfaces). Navy ink shell, greige ground,
+ * badge-white passes. Colour is kept for stages, state and the brand blue (links, focus).
  */
+@theme {
+  --color-ink: #172036;
+  --color-ink-raised: #24304d;
+  --color-ink-muted: #b9c0d0;
+  --color-ground: #eeefea;
+  --color-badge: #fbfbf9;
+  --color-tear: #d5d8cf;
+
+  --color-brand-50: #eef4fd;
+  --color-brand-100: #dce7fb;
+  --color-brand-200: #b9cff6;
+  --color-brand-300: #8eb0ef;
+  --color-brand-600: #2f6fde;
+  --color-brand-700: #2459bf;
+  --color-brand-800: #1e4799;
+  --color-brand-900: #1a3a78;
+
+  --color-stage-saved: #6b7280;
+  --color-stage-applied: #2f6fde;
+  --color-stage-assessment: #d98e04;
+  --color-stage-interview: #7a4fd6;
+  --color-stage-offer: #1f9d63;
+  --color-stage-rejected: #c2413a;
+  --color-stage-archived: #a3a8b3;
+
+  --shadow-pass: 0 1px 2px rgb(23 32 54 / 0.08), 0 4px 12px rgb(23 32 54 / 0.05);
+  --shadow-pass-lift: 0 2px 4px rgb(23 32 54 / 0.1), 0 10px 24px rgb(23 32 54 / 0.1);
+}
+
 @layer base {
+  html {
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-200);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline-color: var(--color-brand-600);
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+  }
+
+  /* Locked fields (a read-only job, a form while it saves) must look locked, not just refuse input. */
   input:disabled,
   textarea:disabled,
   select:disabled {
     background-color: var(--color-slate-100);
     color: var(--color-slate-600);
     cursor: not-allowed;
+  }
+
+  * {
+    scrollbar-color: var(--color-tear) transparent;
   }
 }

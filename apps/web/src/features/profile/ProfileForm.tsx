@@ -59,7 +59,7 @@ export function CountryChoice({ values, onChange }: SectionProps) {
               name="country"
               value={country}
               checked={values.country === country}
-              className="size-4 accent-teal-700 focus-visible:outline-2 focus-visible:outline-teal-700"
+              className="size-4 accent-brand-700 focus-visible:outline-2 focus-visible:outline-brand-700"
               onChange={() => {
                 onChange('country', country);
               }}

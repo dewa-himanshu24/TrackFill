@@ -82,7 +82,7 @@ export function CurrentPlan({ summary }: { summary: BillingSummary }) {
   const note = subscription === null ? null : periodNote(subscription);
   const renewing = subscription?.kind === 'subscription' && !subscription.cancelAtPeriodEnd;
   return (
-    <section aria-labelledby="plan-heading" className="rounded-lg border border-slate-200 p-5">
+    <section aria-labelledby="plan-heading" className="rounded-2xl bg-badge p-6 shadow-pass">
       <h2 id="plan-heading" className="text-lg font-semibold">
         {messages.billing.currentPlan(
           summary.plan === 'pro' ? messages.billing.pro : messages.billing.free,
@@ -94,16 +94,31 @@ export function CurrentPlan({ summary }: { summary: BillingSummary }) {
           <p className="text-sm font-medium text-slate-800">
             {messages.billing.usage(summary.activeJobs.count, summary.activeJobs.limit)}
           </p>
-          <progress
-            className="mt-2 h-2 w-full max-w-sm accent-teal-700"
-            value={Math.min(summary.activeJobs.count, summary.activeJobs.limit)}
-            max={summary.activeJobs.limit}
-            aria-label={messages.billing.usage(summary.activeJobs.count, summary.activeJobs.limit)}
-          />
+          <UsageMeter count={summary.activeJobs.count} limit={summary.activeJobs.limit} />
           <p className="mt-1 text-xs text-slate-600">{messages.billing.usageHint}</p>
         </div>
       )}
       {renewing ? <CancelRenewal /> : null}
     </section>
+  );
+}
+
+/** Fills toward the free limit: blue below it, amber at it, red once jobs are over it (read-only). */
+function UsageMeter({ count, limit }: { count: number; limit: number }) {
+  let fill = 'bg-brand-600';
+  if (count > limit) fill = 'bg-stage-rejected';
+  else if (count === limit) fill = 'bg-stage-assessment';
+  const percent = Math.min(100, Math.round((count / limit) * 100));
+  return (
+    <div
+      role="meter"
+      aria-valuemin={0}
+      aria-valuemax={limit}
+      aria-valuenow={count}
+      aria-label={messages.billing.usage(count, limit)}
+      className="mt-2 h-2 w-full max-w-sm overflow-hidden rounded-full bg-ink/10"
+    >
+      <div className={`h-full rounded-full ${fill}`} style={{ width: `${String(percent)}%` }} />
+    </div>
   );
 }

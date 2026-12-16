@@ -32,17 +32,19 @@ const Column = memo(function Column({ stage, jobs }: { stage: JobStage; jobs: Jo
   return (
     <section
       aria-labelledby={headingId}
-      className={`flex w-72 shrink-0 flex-col rounded-lg bg-slate-100 ${isOver ? 'ring-2 ring-teal-600' : ''}`}
+      className={`flex w-72 shrink-0 flex-col rounded-2xl transition-colors ${isOver ? 'bg-brand-50 ring-2 ring-brand-600' : 'bg-ink/[0.03]'}`}
     >
       <h2
         id={headingId}
-        className="flex items-center justify-between px-3 pt-3 pb-2 text-sm font-semibold text-slate-800"
+        className="flex items-center justify-between px-3 pt-3 pb-2.5 text-sm font-semibold text-ink"
       >
         <span className="flex items-center gap-2">
-          <span aria-hidden="true" className={`size-2 rounded-full ${STAGE_DOT[stage]}`} />
+          <span aria-hidden="true" className={`h-1.5 w-5 rounded-full ${STAGE_DOT[stage]}`} />
           {messages.stages[stage]}
         </span>
-        <span className="font-normal text-slate-600">{messages.board.count(jobs.length)}</span>
+        <span className="rounded-full bg-ink/5 px-2 py-0.5 text-xs font-medium text-slate-600 tabular-nums">
+          {messages.board.count(jobs.length)}
+        </span>
       </h2>
       <SortableContext
         id={stage}
@@ -51,10 +53,10 @@ const Column = memo(function Column({ stage, jobs }: { stage: JobStage; jobs: Jo
       >
         <ol
           ref={setNodeRef}
-          className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-3"
+          className="flex min-h-24 flex-1 flex-col gap-2.5 overflow-y-auto px-2 pb-3"
         >
           {jobs.length === 0 ? (
-            <li className="rounded-md border border-dashed border-slate-300 p-3 text-center text-xs text-slate-600">
+            <li className="rounded-xl border border-dashed border-tear p-4 text-center text-xs text-slate-600">
               {messages.board.columnEmpty}
             </li>
           ) : (
@@ -147,14 +149,14 @@ export function Board({ jobs }: { jobs: Job[] }) {
       }}
       onDragEnd={onDragEnd}
     >
-      <div className="flex flex-1 gap-3 overflow-x-auto p-4" data-testid="board">
+      <div className="flex flex-1 gap-4 overflow-x-auto px-6 pt-4 pb-6" data-testid="board">
         {JOB_STAGES.map((stage) => (
           <Column key={stage} stage={stage} jobs={columns[stage]} />
         ))}
       </div>
       <DragOverlay>
         {active === undefined ? null : (
-          <div className="flex w-68 gap-2 rounded-md border border-teal-600 bg-white p-3 shadow-lg">
+          <div className="w-68 -rotate-1 overflow-hidden rounded-xl bg-badge shadow-pass-lift ring-1 ring-brand-600">
             <JobCardContent job={active} />
           </div>
         )}

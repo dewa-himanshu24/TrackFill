@@ -26,7 +26,7 @@ function BillingPage() {
   const summary = useQuery(activationQuery(api, checkout === 'done'));
   return (
     <main className="mx-auto w-full max-w-4xl overflow-y-auto p-6">
-      <h1 className="text-2xl font-semibold">{messages.billing.title}</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">{messages.billing.title}</h1>
       <p className="mt-2 text-slate-600">{messages.billing.lead}</p>
       {checkout === undefined || summary.data === undefined ? null : (
         <CheckoutStatus status={checkout} pro={summary.data.plan === 'pro'} />

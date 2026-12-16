@@ -37,7 +37,9 @@ function JobsPage() {
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
-      <h1 className="px-4 pt-4 text-xl font-semibold">{messages.list.title}</h1>
+      <h1 className="px-6 pt-6 text-2xl font-bold tracking-tight text-ink">
+        {messages.list.title}
+      </h1>
       <PlanBanner />
       <JobList filters={filters} onFiltersChange={setFilters} />
       <JobDrawer
