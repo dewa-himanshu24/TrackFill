@@ -297,12 +297,12 @@ Decisions (ADRs 0020–0022):
 
 Tasks:
 
-- [ ] Shared: `plans.ts` (limits, prices in minor units, options per country), billing contracts (checkout request and response, billing summary, invoices), `plan-limit` and `job-read-only` problem types, `readOnly` on jobs, `plan: 'free' | 'pro'` on the user
-- [ ] API: `subscriptions` and `webhook_events` tables and migration; entitlement service (derived plan); limit and read-only checks in the jobs and reminders services; `BillingProvider` with Razorpay and fake implementations; routes `POST /api/v1/billing/checkout`, `GET /api/v1/billing`, `POST /api/v1/billing/cancel`, `GET /api/v1/billing/invoices`, `POST /api/v1/webhooks/razorpay` and `/fake`, the fake hosted page (test and development only); env (`BILLING_DRIVER`, `RAZORPAY_*`); replay script
-- [ ] Web: Billing page (plans and prices, upgrade, renewal or end date, cancel, invoices, US "coming soon", return page that waits for activation); nav item; read-only cards (lock, no drag, disabled drawer); over-limit banner; "Add job" at the limit; loading, empty and error states
-- [ ] Extension: `plan-limit` message with a link to Billing
-- [ ] Tests: plan limits at 29, 30 and 31; derived plan (active, ended, halted within period, cancelling, pass extending pass); read-only ranking; Razorpay adapter against recorded shapes; webhook suite on Postgres (success, failure, duplicate, bad signature, out of order, unknown type); scoping; E2E upgrade and downgrade with the fake provider, axe on Billing
-- [ ] Docs: `billing.md`, `api/webhooks.md`, `product/plans-pricing.md`, schema, endpoints, environments, runbook (replay a webhook), CHANGELOG
+- [x] Shared: `plans.ts` (limits, prices in minor units, options per country), billing contracts (checkout request and response, billing summary, invoices), `plan-limit` and `job-read-only` problem types, `readOnly` on jobs, `plan: 'free' | 'pro'` on the user
+- [x] API: `subscriptions` and `webhook_events` tables and migration; entitlement service (derived plan); limit and read-only checks in the jobs and reminders services; `BillingProvider` with Razorpay and fake implementations; routes `POST /api/v1/billing/checkout`, `GET /api/v1/billing`, `POST /api/v1/billing/cancel`, `GET /api/v1/billing/invoices`, `POST /api/v1/webhooks/razorpay` (both drivers), the fake hosted page (test and development only); env (`BILLING_DRIVER`, `RAZORPAY_*`); replay script
+- [x] Web: Billing page (plans and prices, upgrade, renewal or end date, cancel, invoices, US "coming soon", return page that waits for activation); nav item; read-only cards (lock, no drag, disabled drawer); over-limit banner; "Add job" at the limit; loading, empty and error states
+- [x] Extension: `plan-limit` message with a link to Billing
+- [x] Tests: plan limits at 29, 30 and 31; derived plan (active, ended, halted within period, cancelling, pass extending pass); read-only ranking; Razorpay adapter against recorded shapes; webhook suite on Postgres (success, failure, duplicate, bad signature, out of order, unknown type); scoping; E2E upgrade and downgrade with the fake provider, axe on Billing
+- [x] Docs: `billing.md`, `api/webhooks.md`, `product/plans-pricing.md`, schema, endpoints, environments, runbook (replay a webhook), CHANGELOG
 
 Done when: the webhook suite proves success, failure, duplicate delivery, bad signature and out-of-order events; the E2E upgrade and downgrade flows pass with the fake provider; a free user can't go past 30 active jobs and extra jobs are read-only after Pro ends. When you add Razorpay test keys: one real test-mode checkout upgrades you through a webhook.
 
@@ -311,6 +311,10 @@ Risks:
 - Razorpay's subscription states for UPI Autopay (`authenticated` before the first charge) are taken from its documentation; a real test-mode checkout confirms them once you have keys.
 - Webhooks can't reach `localhost` without a tunnel you run; the fake provider covers development until then.
 - The read-only rule ranks a free user's jobs on each write; fine at hundreds of jobs per user, revisit if lists get large.
+
+### Status
+
+Built and tested with the fake provider (branch `m5-billing`). Stays 🔄 until a real Razorpay test-mode click-through: create the two plans and test keys, set `BILLING_DRIVER=razorpay`, point a webhook at a tunnel, and buy with a test card ([billing.md](../billing.md#trying-razorpay-test-mode)).
 
 ## M6 – AI features ⏳
 

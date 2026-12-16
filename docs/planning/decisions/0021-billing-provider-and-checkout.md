@@ -1,6 +1,6 @@
 # 0021. Billing: a provider interface, Razorpay hosted checkout, a fake for development
 
-Status: Proposed · Date: 2026-12-16
+Status: Accepted · Date: 2026-12-16
 
 ## Context
 
@@ -25,3 +25,10 @@ PROMPT.md §2 and §3.9: Razorpay (India: UPI Autopay and cards) behind a `Billi
 
 - A real test-mode click-through waits for your test keys and a tunnel for webhooks to reach your machine; until then the fake provider covers development and tests.
 - Razorpay plan ids are created in Razorpay's dashboard (yours to do) and passed in as settings.
+
+## Notes from building it (M5)
+
+- The cancel flag (`cancel_at_period_end`) is stored from Razorpay's answer to the cancel call, so the page shows "Renewal cancelled" at once instead of waiting for a webhook.
+- Razorpay's hosted subscription page has no return URL; the pass's Payment Link does. The return page polls `GET /api/v1/billing` rather than `/me`.
+- The fake provider's rows are stored with provider `fake`, so test data can never be mistaken for Razorpay's.
+- The fake page sets `Referrer-Policy: same-origin` so its form posts carry an `Origin` the CSRF check accepts.

@@ -1,6 +1,6 @@
 # 0020. Plan state from subscription records; limits and downgrades
 
-Status: Proposed · Date: 2026-12-16
+Status: Accepted · Date: 2026-12-16
 
 ## Context
 
@@ -37,3 +37,7 @@ Your choices (2026-12-16): yearly auto-renews like monthly; after a downgrade th
 - Every request that checks a limit runs one extra small query; jobs reads for free users rank active jobs (bounded by the user's job count).
 - Older extension versions show their generic error for `plan-limit`; nothing breaks.
 - Saved answers (M6) and stats (M7) read the same derived plan.
+
+## Notes from building it (M5)
+
+- `/me` reports `plan: 'free' | 'pro'`; the shared `PLANS` list still includes `pass` for the old column, which is no longer read.

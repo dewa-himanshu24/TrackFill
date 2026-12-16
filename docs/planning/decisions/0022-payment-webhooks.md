@@ -1,6 +1,6 @@
 # 0022. Payment webhooks: verified, recorded once, applied in order
 
-Status: Proposed · Date: 2026-12-16
+Status: Accepted · Date: 2026-12-16
 
 ## Context
 
@@ -27,3 +27,8 @@ PROMPT.md §3.9: plan state changes only from verified webhooks (signature check
 ## Consequences
 
 - `webhook_events` keeps payloads (no card data; Razorpay sends none) for replay; retention is set in M7 (`docs/db/data-retention.md`).
+
+## Notes from building it (M5)
+
+- One endpoint, `/api/v1/webhooks/razorpay`, serves both drivers: the fake provider signs Razorpay-shaped events with its own secret, so there is no separate `/fake` endpoint.
+- At the same timestamp, a pre-payment status (`created`, `authenticated`) does not overwrite a later one (Razorpay sends several events in the same second).

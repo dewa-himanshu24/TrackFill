@@ -24,6 +24,6 @@ A decision is changed by adding a new ADR that supersedes the old one, not by ed
 | [0017](0017-reminder-scheduling.md)               | Reminders: database row as truth, BullMQ delayed jobs wake the worker         | Accepted               |
 | [0018](0018-email-delivery.md)                    | Email: one sender interface, Resend in production, Mailpit locally            | Accepted               |
 | [0019](0019-extension-reminder-notifications.md)  | Chrome reminder notifications: the extension checks every 15 minutes          | Accepted               |
-| [0020](0020-plan-state-and-limits.md)             | Plan state from subscription records; limits and downgrades                   | Proposed               |
-| [0021](0021-billing-provider-and-checkout.md)     | Billing: provider interface, Razorpay hosted checkout, a fake for development | Proposed               |
-| [0022](0022-payment-webhooks.md)                  | Payment webhooks: verified, recorded once, applied in order                   | Proposed               |
+| [0020](0020-plan-state-and-limits.md)             | Plan state from subscription records; limits and downgrades                   | Accepted               |
+| [0021](0021-billing-provider-and-checkout.md)     | Billing: provider interface, Razorpay hosted checkout, a fake for development | Accepted               |
+| [0022](0022-payment-webhooks.md)                  | Payment webhooks: verified, recorded once, applied in order                   | Accepted               |

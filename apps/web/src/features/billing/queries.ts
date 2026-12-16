@@ -4,7 +4,7 @@ import type { BillingOption, BillingSummary } from '@trackfill/shared';
 import { useApi } from '../../lib/api-context.ts';
 import type { Api } from '../../lib/api.ts';
 
-export const billingKeys = {
+const billingKeys = {
   // Under 'jobs' so that saving, archiving or deleting a job refreshes the free-plan usage.
   summary: ['jobs', 'billing'] as const,
   invoices: ['billing-invoices'] as const,

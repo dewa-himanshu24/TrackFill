@@ -37,6 +37,7 @@ TODO (M7): written when this is built.
 
 TODO (M7): the full list and data processing agreements.
 
+- **Razorpay** (when billing goes live): takes payments on its own hosted pages. At checkout it receives the user's name, email and TrackFill user id; card and UPI details are entered on Razorpay's pages and never reach TrackFill. Invoices are fetched from Razorpay when the Billing page shows them, not stored ([ADR 0021](planning/decisions/0021-billing-provider-and-checkout.md)).
 - **Resend** (from M8, production only): sends reminder emails. It receives the user's email address, name and the reminder's job title, company and note. Locally and in tests emails go to Mailpit and never leave the machine ([ADR 0018](planning/decisions/0018-email-delivery.md)).
 
 ## Breach procedure
