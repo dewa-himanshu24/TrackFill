@@ -69,6 +69,8 @@ test('keeps the 30 most recent jobs editable after Pro ends', async ({ signedIn:
   const drawer = page.getByRole('dialog', { name: 'Role 00' });
   await expect(drawer.getByText(/Read-only on the free plan/u)).toBeVisible();
   await expect(drawer.getByLabel('Job title')).toBeDisabled();
+  // Locked fields must look locked, not just refuse input.
+  await expect(drawer.getByLabel('Job title')).toHaveCSS('cursor', 'not-allowed');
   await expectAccessible(page);
   await drawer.getByLabel('Stage').selectOption('archived');
   await drawer.getByRole('button', { name: 'Close' }).click();
