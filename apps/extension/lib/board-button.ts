@@ -2,7 +2,7 @@ import { parseJobPage, type SiteEntry } from '@trackfill/parsers';
 
 import { jobStatus, messages } from './messages.ts';
 import { type PageSaveReply, pageSaveReplySchema } from './protocol.ts';
-import type { ExtensionRequest } from './protocol.ts';
+import type { ExtensionRequest, FailureReason } from './protocol.ts';
 
 export interface BoardButtonDependencies {
   readonly site: SiteEntry;
@@ -37,11 +37,14 @@ function labelFor(reply: PageSaveReply): State {
       if (reply.reason === 'not-connected' || reply.reason === 'no-consent') {
         return { name: 'retry', label: messages.board.connect };
       }
-      return {
-        name: 'retry',
-        label: reply.reason === 'invalid' ? messages.board.incomplete : messages.board.failed,
-      };
+      return { name: 'retry', label: errorLabel(reply.reason) };
   }
+}
+
+function errorLabel(reason: FailureReason): string {
+  if (reason === 'invalid') return messages.board.incomplete;
+  if (reason === 'plan-limit') return messages.board.planLimit;
+  return messages.board.failed;
 }
 
 function buttonLabel(state: State): string {

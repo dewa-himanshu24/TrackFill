@@ -57,6 +57,9 @@ export const messages = {
     unreadable:
       'This page can’t be read (browser pages and the Web Store are off limits). Fill in the details yourself.',
     invalid: 'Fill in the job title and company.',
+    planLimit:
+      'The free plan keeps up to 30 active jobs. Archive one in TrackFill or upgrade to Pro to save more.',
+    openBilling: 'Open Billing',
   },
   fill: {
     heading: 'Fill an application',
@@ -111,6 +114,7 @@ export const messages = {
     similar: 'Similar job saved · Save anyway?',
     connect: 'Connect TrackFill first (click the toolbar icon)',
     failed: 'Couldn’t save · Try again',
+    planLimit: 'Free plan limit reached · Open TrackFill to upgrade',
     incomplete: 'Open the TrackFill popup to add the missing details',
     appliedPrompt: 'Applied? Mark it in TrackFill',
     applied: 'Marked as applied',

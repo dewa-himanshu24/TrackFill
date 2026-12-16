@@ -34,7 +34,14 @@ export const requestSchema = z.discriminatedUnion('type', [
 ]);
 export type ExtensionRequest = z.infer<typeof requestSchema>;
 
-const failureReasonSchema = z.enum(['not-connected', 'no-consent', 'offline', 'invalid', 'failed']);
+const failureReasonSchema = z.enum([
+  'not-connected',
+  'no-consent',
+  'offline',
+  'invalid',
+  'plan-limit',
+  'failed',
+]);
 export type FailureReason = z.infer<typeof failureReasonSchema>;
 
 const failure = z.object({ kind: z.literal('error'), reason: failureReasonSchema });

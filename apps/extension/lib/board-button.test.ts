@@ -81,6 +81,10 @@ describe('board button', () => {
       ],
       [{ kind: 'error', reason: 'invalid' }, 'Open the TrackFill popup to add the missing details'],
       [{ kind: 'error', reason: 'failed' }, 'Couldn’t save · Try again'],
+      [
+        { kind: 'error', reason: 'plan-limit' },
+        'Free plan limit reached · Open TrackFill to upgrade',
+      ],
       ['garbage', 'Couldn’t save · Try again'],
     ] as const;
     for (const [reply, message] of cases) {

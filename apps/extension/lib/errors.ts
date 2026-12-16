@@ -1,4 +1,4 @@
-import type { Problem } from '@trackfill/shared';
+import { type Problem, PROBLEM_TYPES } from '@trackfill/shared';
 
 /** The extension isn't connected to an account (no tokens, or they were revoked). */
 export class NotConnectedError extends Error {
@@ -26,6 +26,11 @@ export class ApiError extends Error {
     this.status = status;
     this.problem = problem;
   }
+}
+
+/** The free plan's active-job limit (ADR 0020); upgrading or archiving gets past it. */
+export function isPlanLimit(error: unknown): boolean {
+  return error instanceof ApiError && error.problem?.type === PROBLEM_TYPES.planLimit;
 }
 
 /** Server states that a later retry may get past. */
