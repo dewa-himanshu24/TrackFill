@@ -48,10 +48,17 @@ const apiEnvSchema = z
     S3_BUCKET: optionalString,
     S3_ACCESS_KEY_ID: optionalString,
     S3_SECRET_ACCESS_KEY: optionalString,
+    BILLING_DRIVER: z.enum(['fake', 'razorpay']).default('fake'),
+    RAZORPAY_KEY_ID: optionalString,
+    RAZORPAY_KEY_SECRET: optionalString,
+    RAZORPAY_WEBHOOK_SECRET: optionalString,
+    RAZORPAY_PLAN_MONTHLY: optionalString,
+    RAZORPAY_PLAN_YEARLY: optionalString,
   })
   .superRefine((env, context) => {
     checkProfileKeys(env, context);
     checkStorage(env, context);
+    checkBilling(env, context);
     if (env.TEST_AUTH && env.NODE_ENV !== 'test') {
       context.addIssue({
         code: 'custom',
@@ -85,6 +92,7 @@ const apiEnvSchema = z
       accessKeyId: env.S3_ACCESS_KEY_ID ?? LOCAL_STORAGE.accessKeyId,
       secretAccessKey: env.S3_SECRET_ACCESS_KEY ?? LOCAL_STORAGE.secretAccessKey,
     },
+    razorpay: razorpaySettings(env),
   }));
 
 interface RawEnv {
@@ -133,6 +141,66 @@ function checkStorage(env: RawEnv, context: z.RefinementCtx): void {
       });
     }
   }
+}
+
+const RAZORPAY_SETTINGS = [
+  'RAZORPAY_KEY_ID',
+  'RAZORPAY_KEY_SECRET',
+  'RAZORPAY_WEBHOOK_SECRET',
+  'RAZORPAY_PLAN_MONTHLY',
+  'RAZORPAY_PLAN_YEARLY',
+] as const;
+
+interface BillingEnv {
+  readonly NODE_ENV: string;
+  readonly BILLING_DRIVER: string;
+  readonly RAZORPAY_KEY_ID?: string | undefined;
+  readonly RAZORPAY_KEY_SECRET?: string | undefined;
+  readonly RAZORPAY_WEBHOOK_SECRET?: string | undefined;
+  readonly RAZORPAY_PLAN_MONTHLY?: string | undefined;
+  readonly RAZORPAY_PLAN_YEARLY?: string | undefined;
+}
+
+/** The fake provider never runs in production; live keys never run outside it (ADR 0021). */
+function checkBilling(env: BillingEnv, context: z.RefinementCtx): void {
+  const production = env.NODE_ENV === 'production';
+  if (env.BILLING_DRIVER === 'fake') {
+    if (production) {
+      context.addIssue({
+        code: 'custom',
+        path: ['BILLING_DRIVER'],
+        message: 'BILLING_DRIVER=fake is not allowed in production',
+      });
+    }
+    return;
+  }
+  for (const name of RAZORPAY_SETTINGS) {
+    if (env[name] === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: [name],
+        message: `${name} is required with BILLING_DRIVER=razorpay`,
+      });
+    }
+  }
+  if (!production && env.RAZORPAY_KEY_ID?.startsWith('rzp_live_') === true) {
+    context.addIssue({
+      code: 'custom',
+      path: ['RAZORPAY_KEY_ID'],
+      message: 'Live Razorpay keys are only allowed in production; use rzp_test_ keys',
+    });
+  }
+}
+
+/** Razorpay's settings, complete whenever BILLING_DRIVER=razorpay (checked by checkBilling). */
+function razorpaySettings(env: BillingEnv) {
+  if (env.BILLING_DRIVER !== 'razorpay') return undefined;
+  return {
+    keyId: env.RAZORPAY_KEY_ID ?? '',
+    keySecret: env.RAZORPAY_KEY_SECRET ?? '',
+    webhookSecret: env.RAZORPAY_WEBHOOK_SECRET ?? '',
+    plans: { month: env.RAZORPAY_PLAN_MONTHLY ?? '', year: env.RAZORPAY_PLAN_YEARLY ?? '' },
+  };
 }
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;

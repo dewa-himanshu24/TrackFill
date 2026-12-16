@@ -257,3 +257,53 @@ describe("another user's reminder", () => {
     ]);
   });
 });
+
+describe("another user's billing", () => {
+  it("never shows or cancels Alice's subscription", async () => {
+    const started = await api.app.inject({
+      method: 'POST',
+      url: '/api/v1/billing/checkout',
+      headers: alice.headers,
+      payload: { option: 'monthly' },
+    });
+    const path = new URL(started.json<{ url: string }>().url).pathname;
+    await api.app.inject({
+      method: 'POST',
+      url: `${path}/pay`,
+      headers: {
+        origin: alice.headers['origin'] ?? '',
+        'content-type': 'application/x-www-form-urlencoded',
+      },
+      payload: '',
+    });
+
+    const summary = await api.app.inject({
+      method: 'GET',
+      url: '/api/v1/billing',
+      headers: bob.headers,
+    });
+    expect(summary.json()).toMatchObject({ plan: 'free', subscription: null });
+    const invoices = await api.app.inject({
+      method: 'GET',
+      url: '/api/v1/billing/invoices',
+      headers: bob.headers,
+    });
+    expect(invoices.json()).toEqual({ items: [] });
+    const cancel = await api.app.inject({
+      method: 'POST',
+      url: '/api/v1/billing/cancel',
+      headers: bob.headers,
+    });
+    expect(cancel.statusCode).toBe(409);
+
+    const alices = await api.app.inject({
+      method: 'GET',
+      url: '/api/v1/billing',
+      headers: alice.headers,
+    });
+    expect(alices.json()).toMatchObject({
+      plan: 'pro',
+      subscription: { cancelAtPeriodEnd: false },
+    });
+  });
+});

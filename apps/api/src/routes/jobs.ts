@@ -26,7 +26,13 @@ import type { JobsService } from '../services/jobs-service.ts';
 import { currentUserId } from './authenticate.ts';
 
 const params = z.object({ id: jobIdSchema });
-const errors = { 400: problemSchema, 401: problemSchema, 404: problemSchema, 409: problemSchema };
+const errors = {
+  400: problemSchema,
+  401: problemSchema,
+  403: problemSchema,
+  404: problemSchema,
+  409: problemSchema,
+};
 const tags = ['jobs'];
 const security = [{ session: [] }, { bearer: [] }];
 

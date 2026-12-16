@@ -69,3 +69,11 @@ export class JobReadOnlyError extends AppError {
   readonly type = PROBLEM_TYPES.jobReadOnly;
   readonly title = 'This job is read-only on the free plan';
 }
+
+/** A payment webhook whose signature or shape is wrong; nothing is stored (ADR 0022). */
+export class WebhookSignatureError extends AppError {
+  override name = 'WebhookSignatureError';
+  readonly status = 400;
+  readonly type = PROBLEM_TYPES.validation;
+  readonly title = 'Invalid webhook';
+}

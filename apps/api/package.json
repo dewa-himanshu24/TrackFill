@@ -13,6 +13,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=../../.env src/db/migrate.ts",
     "db:seed": "node --env-file-if-exists=../../.env src/db/seed.ts",
+    "webhooks:replay": "node --env-file-if-exists=../../.env src/db/replay-webhook.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
