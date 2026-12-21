@@ -15,16 +15,16 @@
   "dependencies": {
     "@trackfill/db": "workspace:*",
     "@trackfill/shared": "workspace:*",
-    "bullmq": "6.7.14",
+    "bullmq": "6.7.15",
     "drizzle-orm": "^0.45.4",
-    "ioredis": "^6.1.1",
+    "ioredis": "^6.2.0",
     "pino": "^10.4.0",
     "uuid": "^14.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@testcontainers/postgresql": "^12.2.2",
-    "@testcontainers/redis": "^12.2.2",
+    "@testcontainers/postgresql": "^12.2.3",
+    "@testcontainers/redis": "^12.2.3",
     "@trackfill/config": "workspace:*",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
