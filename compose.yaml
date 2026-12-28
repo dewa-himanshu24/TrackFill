@@ -33,7 +33,7 @@ services:
   # S3-compatible storage standing in for Cloudflare R2. RustFS replaces MinIO,
   # whose repository was archived and whose images are no longer published (ADR 0006).
   object-storage:
-    image: rustfs/rustfs:1.0.7
+    image: rustfs/rustfs:1.1.0
     environment:
       RUSTFS_VOLUMES: /data
       RUSTFS_ADDRESS: 0.0.0.0:9000
